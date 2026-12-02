@@ -2265,7 +2265,7 @@ function renderGradeCurriculum() {
         <section class="card" style="margin-bottom:12px">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px">
             <h2 style="font-size:1.05rem; margin:0">📚 Сборники «ЦТ за 60 уроков» (Аверсэв)</h2>
-            <span class="chip" style="opacity:0.7">Пополняется</span>
+            <span class="chip active">1030 заданий</span>
           </div>
           <p class="muted small" style="margin:0">Тематические тренажёры интенсивного повторения и систематизации правил перед экзаменом.</p>
         </section>
@@ -2293,14 +2293,6 @@ function renderGradeCurriculum() {
               ⚡ Экспресс-тренинг по изложениям
             </button>
           </div>
-        </section>
-
-        <section class="card" style="margin-bottom:12px">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px">
-            <h2 style="font-size:1.05rem; margin:0">✍️ Сборник экзаменационных диктантов 9 класса</h2>
-            <span class="chip" style="opacity:0.7">Пополняется</span>
-          </div>
-          <p class="muted small" style="margin:0">Тексты контрольных диктантов и грамматические задания для итоговой аттестации.</p>
         </section>
       `;
     } else {
