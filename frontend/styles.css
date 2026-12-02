@@ -1098,6 +1098,45 @@ body.channel-web {
               border-color 0.22s ease;
 }
 
+.grade-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+  position: relative;
+  z-index: 2;
+}
+
+.grade-toolbar .btn {
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+.exam-year-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  padding: 0;
+}
+
+.exam-variant-btn {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+}
+
 .hero {
   padding: 22px 24px;
   border-radius: var(--radius);

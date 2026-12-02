@@ -72,6 +72,9 @@ const state = {
   coursesSubjectId: null,
   inCoursesCatalog: false,
   selectedGradeCurriculum: null,
+  pendingGrade: null,
+  examCurriculum: null,
+  openExamYear: null,
   gradeTab: 'school',
   selectedExamYear: null,
   showRuleModal: false,
@@ -252,7 +255,103 @@ const SECTION_META = {
   tariffs: { title: 'Тарифы и подписка', icon: '💎', sub: 'Безлимитная практика и разборы' },
   contacts: { title: 'Информация и оферта', icon: '📋', sub: 'Реквизиты и правовые документы' },
   exam: { title: 'Симулятор ЦТ / ЦЭ', icon: '⏱', sub: 'Бланк ответов по шкале РИКЗ' },
+  exams: { title: 'Варианты ЦТ / ЦЭ', icon: '🎟', sub: 'Официальные экзаменационные варианты РИКЗ' },
 };
+
+function isExamSectionName(name) {
+  const n = String(name || '').toLowerCase();
+  return /цт|цэ|ocr|рикз|60 урок|аверсэв|репетицион|рт\/дрт/.test(n);
+}
+
+function pathParts() {
+  const path = window.location.pathname || '/';
+  const i = path.indexOf('/app');
+  const rest = i >= 0 ? path.slice(i + 4) : path;
+  return rest.split('/').filter(Boolean);
+}
+
+function readRouteFromLocation() {
+  const parts = pathParts();
+  if (!parts.length) return null;
+  const head = parts[0];
+  if (head === 'program') {
+    const grade = Number(parts[1]);
+    return { route: 'courses', catalog: !grade, grade: grade || null };
+  }
+  if (head === 'exams') {
+    const year = parts[1] || null;
+    return { route: 'exams', year };
+  }
+  const map = {
+    home: 'home',
+    practice: 'practice',
+    trainer: 'extra-tasks',
+    stats: 'stats',
+    rating: 'rating',
+    profile: 'profile',
+    tariffs: 'tariffs',
+    contacts: 'contacts',
+    exam: 'exam',
+  };
+  if (!map[head]) return null;
+  return { route: map[head] };
+}
+
+function appPrefix() {
+  const path = window.location.pathname || '/';
+  const i = path.indexOf('/app');
+  if (i >= 0) return path.slice(0, i + 4).replace(/\/$/, '');
+  return '';
+}
+
+function locationTail() {
+  const search = window.location.search || '';
+  const hash = window.location.hash || '';
+  if (/tgWebApp|initData/i.test(hash)) return search + hash;
+  return search;
+}
+
+let _urlLock = false;
+
+function syncBrowserUrl(replace = false) {
+  if (_urlLock) return;
+  let tail = '/home';
+  if (state.route === 'courses') {
+    tail = state.inCoursesCatalog || !state.selectedGradeCurriculum?.grade
+      ? '/program'
+      : `/program/${state.selectedGradeCurriculum.grade}`;
+  } else if (state.route === 'exams') {
+    tail = state.openExamYear ? `/exams/${state.openExamYear}` : '/exams';
+  } else if (state.route === 'extra-tasks') tail = '/trainer';
+  else if (state.route === 'practice') tail = '/practice';
+  else if (state.route === 'stats') tail = '/stats';
+  else if (state.route === 'rating') tail = '/rating';
+  else if (state.route === 'profile' || state.route === 'family') tail = '/profile';
+  else if (state.route === 'tariffs') tail = '/tariffs';
+  else if (state.route === 'contacts') tail = '/contacts';
+  else if (state.route === 'exam') tail = '/exam';
+  const next = `${appPrefix()}${tail}${locationTail()}`;
+  const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+  if (current === next) return;
+  const title = (SECTION_META[state.route] || SECTION_META.home).title;
+  document.title = `${title} — Твой Репетитор`;
+  history[replace ? 'replaceState' : 'pushState']({ tutor: tail }, '', next);
+}
+
+function applyLocationToState() {
+  const parsed = readRouteFromLocation();
+  if (!parsed) return false;
+  state.route = parsed.route;
+  state.gradeTab = 'school';
+  if (parsed.route === 'courses') {
+    state.inCoursesCatalog = Boolean(parsed.catalog);
+    state.pendingGrade = parsed.grade || null;
+  }
+  if (parsed.route === 'exams') {
+    state.openExamYear = parsed.year || null;
+  }
+  return true;
+}
 
 function updateTopbarBadges() {
   const streakValEl = document.getElementById('topbar-streak-val');
@@ -272,9 +371,7 @@ function updateTopbarBadges() {
   }
 
   // Section header on desktop
-  const isExamVariants =
-    (state.route === 'courses' && state.gradeTab === 'exam') ||
-    state.route === 'exam';
+  const isExamVariants = state.route === 'exams' || state.route === 'exam';
   const meta = isExamVariants
     ? { title: 'Варианты ЦТ / ЦЭ', icon: '🎟', sub: 'Официальные экзаменационные варианты РИКЗ' }
     : (SECTION_META[state.route] || SECTION_META.home);
@@ -288,9 +385,7 @@ function updateTopbarBadges() {
 }
 
 function syncTabbar() {
-  const isExamVariants =
-    (state.route === 'courses' && state.gradeTab === 'exam') ||
-    state.route === 'exam';
+  const isExamVariants = state.route === 'exams' || state.route === 'exam';
 
   document.querySelectorAll('.sidebar-btn').forEach((btn) => {
     if (btn.dataset.action === 'open-exam-variants') {
@@ -350,8 +445,13 @@ function setRoute(route, force = false) {
   }
   if (route === 'courses') {
     state.inCoursesCatalog = false;
+    state.gradeTab = 'school';
+  }
+  if (route === 'exams') {
+    state.gradeTab = 'school';
   }
   syncTabbar();
+  syncBrowserUrl(false);
   render();
   showLoading();
   loadForRoute().finally(() => {
@@ -465,8 +565,11 @@ async function turboBootstrap() {
     }
   }
 
+  applyLocationToState();
   if (state.route && state.route !== 'home') {
     await loadForRoute();
+  } else {
+    syncBrowserUrl(true);
   }
 
   render();
@@ -552,9 +655,26 @@ async function loadForRoute() {
     return;
   }
 
+  if (state.route === 'exams') {
+    if (!state.examCurriculum) {
+      showLoading();
+      try {
+        const cur = await api.getGradeCurriculum(11, tgId());
+        if (currentSeq === _routeLoadSeq) state.examCurriculum = cur;
+      } catch (e) {
+        toast(e.message || 'Не удалось загрузить варианты ЦТ');
+      } finally {
+        hideLoading();
+        if (currentSeq === _routeLoadSeq) render();
+      }
+    }
+    return;
+  }
+
   if (state.route === 'courses') {
     const id = tgId();
-    const myGrade = Number(state.me?.grade) || 11;
+    const myGrade = state.pendingGrade || Number(state.me?.grade) || 11;
+    state.pendingGrade = null;
     if (!state.inCoursesCatalog) {
       if (!state.selectedGradeCurriculum || state.selectedGradeCurriculum.grade !== myGrade) {
         showLoading();
@@ -569,11 +689,13 @@ async function loadForRoute() {
           hideLoading();
           if (currentSeq === _routeLoadSeq) {
             render();
+            syncBrowserUrl(true);
           }
         }
       }
     }
     await loadCatalog();
+    syncBrowserUrl(true);
     return;
   }
 
@@ -1917,7 +2039,9 @@ function renderGradeCurriculum() {
   const myGrade = Number(state.me?.grade) || null;
   const isMyGrade = myGrade === cur.grade;
 
-  const sectionsHtml = (cur.sections || []).map((sec) => {
+  const schoolSections = (cur.sections || []).filter((sec) => !isExamSectionName(sec.name));
+  const hasExamMaterials = (cur.sections || []).some((sec) => isExamSectionName(sec.name));
+  const sectionsHtml = schoolSections.map((sec) => {
     const topicsHtml = (sec.topics || []).map((top) => {
       const tasks = top.task_count || 0;
       const extras = top.extra_task_count || 0;
@@ -2208,25 +2332,85 @@ function renderGradeCurriculum() {
   }
 
   return `
+    <div class="grade-toolbar">
+      <button type="button" class="btn secondary small" data-action="courses-back-to-catalog">← Все классы</button>
+      ${isMyGrade ? `
+        <span class="chip active" style="font-weight:700">⭐ Твой класс</span>
+      ` : `
+        <button type="button" class="btn primary small" data-action="courses-return-to-my-grade">
+          ↩️ В свой класс (${myGrade || 11} кл.)
+        </button>
+      `}
+    </div>
     <section class="hero" style="margin-bottom:12px">
-      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; gap:8px">
-        <button type="button" class="btn secondary small" data-action="courses-back-to-catalog">← Все классы</button>
-        ${isMyGrade ? `
-          <span class="chip active" style="font-weight:700">⭐ Твой класс</span>
-        ` : `
-          <button type="button" class="btn primary small" data-action="courses-return-to-my-grade">
-            ↩️ В свой класс (${myGrade || 11} кл)
-          </button>
-        `}
-      </div>
       <h1>${esc(cur.title)}</h1>
-      <p class="muted">${cur.total_topics} тем · учебник: ${cur.school_textbook_tasks_count ?? cur.total_tasks} зад.${
+      <p class="muted">Школьная программа · ${schoolSections.reduce((n, s) => n + (s.topics || []).length, 0)} тем · учебник: ${cur.school_textbook_tasks_count ?? cur.total_tasks} зад.${
         cur.total_extra_tasks ? ` · доп. тренажёр: ${cur.total_extra_tasks}` : ''
       }</p>
     </section>
-
+    ${hasExamMaterials ? `
+      <section class="card" style="margin-bottom:12px; border-left:4px solid #10b981">
+        <h2 style="font-size:1.05rem; margin:0 0 6px">ЦТ и ЦЭ — отдельный раздел</h2>
+        <p class="muted" style="margin:0 0 10px">Варианты экзамена не смешиваются со школьной программой. Открой год и выбери нужный бланк.</p>
+        <button type="button" class="btn block primary" data-action="open-exam-variants">🎟 Варианты ЦТ / ЦЭ</button>
+      </section>
+    ` : ''}
     ${tabSwitcherHtml}
     ${contentHtml}
+  `;
+}
+
+function renderExamLibrary() {
+  const cur = state.examCurriculum;
+  if (!cur) {
+    return `<section class="card"><p class="muted">Загружаем варианты ЦТ и ЦЭ…</p></section>`;
+  }
+  const groups = (cur.sections || []).filter((sec) => isExamSectionName(sec.name));
+  const open = String(state.openExamYear || '');
+  const list = groups.map((sec) => {
+    const yearMatch = String(sec.name).match(/(?:19|20)\d{2}/);
+    const key = yearMatch ? yearMatch[0] : sec.name;
+    const opened = open === String(key);
+    const topics = sec.topics || [];
+    const body = opened
+      ? `<div class="curriculum-topics-list" style="margin-top:12px">
+          ${topics.map((top) => `
+            <button type="button" class="btn secondary block exam-variant-btn"
+              data-action="start-topic-practice"
+              data-topic="${top.id}"
+              data-topic-name="${escAttr(top.name)}"
+              data-grade="11"
+              data-extra-count="${top.extra_task_count || 0}">
+              <span>${esc(top.name)}</span>
+              <span class="muted">${top.task_count || 0} заданий</span>
+            </button>
+          `).join('') || '<p class="muted">В этом блоке пока нет вариантов.</p>'}
+        </div>`
+      : '';
+    return `
+      <section class="card exam-year-card" style="margin-bottom:10px">
+        <button type="button" class="exam-year-head" data-action="toggle-exam-year" data-year="${escAttr(key)}" aria-expanded="${opened}">
+          <span>
+            <strong>${esc(sec.name)}</strong>
+            <span class="muted" style="display:block; font-size:0.8rem; margin-top:2px">${topics.length} вариантов</span>
+          </span>
+          <span class="topic-chevron">${opened ? '▾' : '▸'}</span>
+        </button>
+        ${body}
+      </section>
+    `;
+  }).join('');
+
+  return `
+    <div class="grade-toolbar">
+      <button type="button" class="btn secondary small" data-action="go-courses">← Программа 1–11</button>
+      <button type="button" class="btn secondary small" data-action="courses-back-to-catalog">Все классы</button>
+    </div>
+    <section class="hero" style="margin-bottom:12px">
+      <h1>Варианты ЦТ и ЦЭ</h1>
+      <p class="muted">Год свёрнут. Открой нужный и выбери вариант — школьная программа здесь не мешается.</p>
+    </section>
+    ${list || '<section class="card"><p class="muted">Варианты ещё не разложены по годам.</p></section>'}
   `;
 }
 
@@ -2401,9 +2585,6 @@ function renderSkeletonCourses() {
 }
 
 function renderCourses() {
-  if (state.gradeTab === 'exam') {
-    return renderExamCenter();
-  }
   if (state.selectedGradeCurriculum && !state.inCoursesCatalog) {
     return renderGradeCurriculum();
   }
@@ -3796,6 +3977,7 @@ function render() {
 
     if (state.route === 'home') root.innerHTML = renderHome();
     else if (state.route === 'courses') root.innerHTML = renderCourses();
+    else if (state.route === 'exams') root.innerHTML = renderExamLibrary();
     else if (state.route === 'exam') root.innerHTML = renderExamSimulator();
     else if (state.route === 'extra-tasks') root.innerHTML = renderExtraTasks();
     else if (state.route === 'practice') root.innerHTML = renderPractice();
@@ -4160,12 +4342,15 @@ async function handleAction(action, t, e) {
       return;
     }
     if (action === 'open-exam-variants') {
-      state.route = 'courses';
-      state.inCoursesCatalog = true;
-      state.gradeTab = 'exam';
-      syncTabbar();
+      state.gradeTab = 'school';
+      setRoute('exams');
+      return;
+    }
+    if (action === 'toggle-exam-year') {
+      const year = t.dataset.year || '';
+      state.openExamYear = state.openExamYear === year ? null : year;
+      syncBrowserUrl(false);
       render();
-      await loadCatalog();
       return;
     }
     if (action === 'go-extra-tasks') {
@@ -4299,9 +4484,14 @@ async function handleAction(action, t, e) {
       return;
     }
     if (action === 'courses-back-to-catalog') {
+      state.route = 'courses';
+      state.gradeTab = 'school';
       state.inCoursesCatalog = true;
       state.selectedGradeCurriculum = null;
       state.selectedExamYear = null;
+      state.openExamYear = null;
+      syncTabbar();
+      syncBrowserUrl(false);
       render();
       if (!state.catalog) {
         state.loading = true;
@@ -4326,6 +4516,7 @@ async function handleAction(action, t, e) {
         toast(err.message || 'Не удалось загрузить программу класса');
       } finally {
         state.loading = false;
+        syncBrowserUrl(false);
         render();
       }
       return;
@@ -4354,6 +4545,7 @@ async function handleAction(action, t, e) {
         toast(err.message || 'Не удалось загрузить программу класса');
       } finally {
         state.loading = false;
+        syncBrowserUrl(false);
         render();
       }
       return;
@@ -5130,6 +5322,15 @@ async function main() {
           }
         } catch (_) {}
       }
+    });
+
+    window.addEventListener('popstate', async () => {
+      _urlLock = true;
+      applyLocationToState();
+      _urlLock = false;
+      syncTabbar();
+      render();
+      await loadForRoute();
     });
 
     await turboBootstrap();
