@@ -147,6 +147,17 @@ class Student(models.Model):
             return False
         return check_password(raw_password, self.password_hash)
 
+    async def expire_streak_if_missed(self):
+        """Если ученик пропустил день — серия 0. Сам заход на сайт серию не продолжает."""
+        today = timezone.localdate()
+        missed = (
+            not self.last_activity_date
+            or (today - self.last_activity_date).days > 1
+        )
+        if missed and self.streak_days:
+            self.streak_days = 0
+            await self.asave(update_fields=['streak_days', 'updated_at'])
+
     async def update_activity_streak(self):
         today = timezone.localdate()
         if self.last_activity_date == today:

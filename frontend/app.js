@@ -1,4 +1,4 @@
-import { api } from './api.js?v=20261122-v17-fontready';
+import { api } from './api.js?v=20261203-exams';
 import { startAtmosphere } from './atmosphere.js';
 import {
   emptyRegForm,
@@ -437,8 +437,7 @@ export function hideLoading() {
 
 function setRoute(route, force = false) {
   if (!state.me) return;
-  if (!force && state.route === route && !state.panel) return;
-  state.route = route;
+  const same = state.route === route && !state.panel && !force;
   state.panel = null;
   if (route !== 'extra-tasks') {
     state.activeExtraTopic = null;
@@ -450,13 +449,12 @@ function setRoute(route, force = false) {
   if (route === 'exams') {
     state.gradeTab = 'school';
   }
+  state.route = route;
   syncTabbar();
   syncBrowserUrl(false);
   render();
-  showLoading();
-  loadForRoute().finally(() => {
-    hideLoading();
-  });
+  if (same) return;
+  loadForRoute();
   try {
     const viewEl = document.getElementById('view');
     if (viewEl) viewEl.scrollTo({ top: 0, behavior: 'smooth' });
@@ -656,17 +654,14 @@ async function loadForRoute() {
   }
 
   if (state.route === 'exams') {
-    if (!state.examCurriculum) {
-      showLoading();
+    if (!state.examCatalog) {
       try {
-        const cur = await api.getGradeCurriculum(11, tgId());
-        if (currentSeq === _routeLoadSeq) state.examCurriculum = cur;
+        const pack = await api.examVariants();
+        if (currentSeq === _routeLoadSeq) state.examCatalog = pack;
       } catch (e) {
         toast(e.message || 'Не удалось загрузить варианты ЦТ');
-      } finally {
-        hideLoading();
-        if (currentSeq === _routeLoadSeq) render();
       }
+      if (currentSeq === _routeLoadSeq) render();
     }
     return;
   }
@@ -2353,38 +2348,35 @@ function renderGradeCurriculum() {
 }
 
 function renderExamLibrary() {
-  const cur = state.examCurriculum;
-  if (!cur) {
-    return `<section class="card"><p class="muted">Загружаем варианты ЦТ и ЦЭ…</p></section>`;
+  const pack = state.examCatalog;
+  if (!pack) {
+    return `<section class="card"><p class="muted">Загружаем годы ЦТ и ЦЭ…</p></section>`;
   }
-  const groups = (cur.sections || []).filter((sec) => isExamSectionName(sec.name));
   const open = String(state.openExamYear || '');
-  const list = groups.map((sec) => {
-    const yearMatch = String(sec.name).match(/(?:19|20)\d{2}/);
-    const key = yearMatch ? yearMatch[0] : sec.name;
-    const opened = open === String(key);
-    const topics = sec.topics || [];
+  const years = pack.years || [];
+  const list = years.map((group) => {
+    const key = String(group.year);
+    const opened = open === key;
+    const variants = group.variants || [];
     const body = opened
-      ? `<div class="curriculum-topics-list" style="margin-top:12px">
-          ${topics.map((top) => `
+      ? `<div style="display:flex; flex-direction:column; gap:8px; margin-top:12px">
+          ${variants.map((v) => `
             <button type="button" class="btn secondary block exam-variant-btn"
-              data-action="start-topic-practice"
-              data-topic="${top.id}"
-              data-topic-name="${escAttr(top.name)}"
-              data-grade="11"
-              data-extra-count="${top.extra_task_count || 0}">
-              <span>${esc(top.name)}</span>
-              <span class="muted">${top.task_count || 0} заданий</span>
+              data-action="start-exam"
+              data-variant="${v.id}"
+              data-year="${group.year}">
+              <span>${esc(v.title)}</span>
+              <span class="muted">${v.task_count || 0} заданий</span>
             </button>
-          `).join('') || '<p class="muted">В этом блоке пока нет вариантов.</p>'}
+          `).join('') || '<p class="muted">В этом году нет билетов.</p>'}
         </div>`
       : '';
     return `
       <section class="card exam-year-card" style="margin-bottom:10px">
-        <button type="button" class="exam-year-head" data-action="toggle-exam-year" data-year="${escAttr(key)}" aria-expanded="${opened}">
+        <button type="button" class="exam-year-head" data-action="toggle-exam-year" data-year="${key}" aria-expanded="${opened ? 'true' : 'false'}">
           <span>
-            <strong>${esc(sec.name)}</strong>
-            <span class="muted" style="display:block; font-size:0.8rem; margin-top:2px">${topics.length} вариантов</span>
+            <strong>ЦТ / ЦЭ ${esc(key)}</strong>
+            <span class="muted" style="display:block; font-size:0.8rem; margin-top:2px">${variants.length} вариантов</span>
           </span>
           <span class="topic-chevron">${opened ? '▾' : '▸'}</span>
         </button>
@@ -2395,14 +2387,13 @@ function renderExamLibrary() {
 
   return `
     <div class="grade-toolbar">
-      <button type="button" class="btn secondary small" data-action="go-courses">← Программа 1–11</button>
-      <button type="button" class="btn secondary small" data-action="courses-back-to-catalog">Все классы</button>
+      <button type="button" class="btn secondary small" data-route="courses">← Программа 1–11</button>
     </div>
     <section class="hero" style="margin-bottom:12px">
       <h1>Варианты ЦТ и ЦЭ</h1>
-      <p class="muted">Год свёрнут. Открой нужный и выбери вариант — школьная программа здесь не мешается.</p>
+      <p class="muted">${pack.total || 0} билетов в базе, ${years.length} лет. Год свёрнут — открой и выбери вариант.</p>
     </section>
-    ${list || '<section class="card"><p class="muted">Варианты ещё не разложены по годам.</p></section>'}
+    ${list || '<section class="card"><p class="muted">В базе нет вариантов ЦТ.</p></section>'}
   `;
 }
 
@@ -5026,10 +5017,11 @@ async function handleAction(action, t, e) {
     }
     if (action === 'start-exam') {
       const year = t.dataset.year ? Number(t.dataset.year) : (state.selectedExamYear || null);
+      const variantId = t.dataset.variant ? Number(t.dataset.variant) : null;
       state.route = 'exam';
       syncTabbar();
-      render();
-      await startExamSimulator(null, year);
+      syncBrowserUrl(false);
+      await startExamSimulator(variantId, year);
       return;
     }
     if (action === 'exam-jump') {
@@ -5275,6 +5267,7 @@ function bindUi() {
 
 async function main() {
   try {
+    applyLocationToState();
     bootTelegram();
     const theme = initTheme();
     startAtmosphere(theme);

@@ -75,7 +75,7 @@ class MeView(APIView):
                 }
             )
 
-        await student.update_activity_streak()
+        await student.expire_streak_if_missed()
         serializer = StudentSerializer(student)
         data = await serializer.adata
         data['registered'] = True
@@ -143,7 +143,7 @@ class BootstrapView(APIView):
                 }
             )
 
-        await student.update_activity_streak()
+        await student.expire_streak_if_missed()
         serializer = StudentSerializer(student)
         me_data = await serializer.adata
         me_data['registered'] = True
@@ -304,7 +304,7 @@ class StudentProfileView(APIView):
         student, err = await aget_student_by_tg(request, tg_id)
         if err:
             return err
-        await student.update_activity_streak()
+        await student.expire_streak_if_missed()
         serializer = StudentSerializer(student)
         return Response(await serializer.adata)
 

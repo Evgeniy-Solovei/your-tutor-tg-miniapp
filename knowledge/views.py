@@ -9,6 +9,49 @@ from knowledge.models import ExamTrack, ExamVariant, Subject, Task, Topic, Topic
 from knowledge.textbook_tasks import filter_school_textbook_tasks
 
 
+class ExamVariantCatalogView(APIView):
+    """Все билеты ЦТ/ЦЭ из базы, свёрнутые по годам."""
+
+    async def get(self, request):
+        from django.core.cache import cache
+
+        cache_key = 'exam_variant_catalog_v1'
+        try:
+            cached = await cache.aget(cache_key)
+        except Exception:
+            cached = None
+        if cached:
+            return Response(cached)
+
+        years: dict[int, list] = {}
+        async for variant in (
+            ExamVariant.objects.filter(is_active=True, year__isnull=False)
+            .select_related('collection')
+            .annotate(task_count=Count('variant_tasks'))
+            .order_by('-year', 'number', 'id')
+        ):
+            years.setdefault(variant.year, []).append({
+                'id': variant.id,
+                'year': variant.year,
+                'number': variant.number,
+                'title': variant.title or f'Вариант {variant.number}',
+                'collection': variant.collection.title if variant.collection_id else '',
+                'task_count': variant.task_count,
+            })
+        payload = {
+            'total': sum(len(items) for items in years.values()),
+            'years': [
+                {'year': year, 'count': len(items), 'variants': items}
+                for year, items in sorted(years.items(), reverse=True)
+            ],
+        }
+        try:
+            await cache.aset(cache_key, payload, 3600)
+        except Exception:
+            pass
+        return Response(payload)
+
+
 class SubjectListView(APIView):
     async def get(self, request):
         subjects = [
