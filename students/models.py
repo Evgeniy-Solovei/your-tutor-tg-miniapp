@@ -148,12 +148,18 @@ class Student(models.Model):
         return check_password(raw_password, self.password_hash)
 
     async def expire_streak_if_missed(self):
-        """Если ученик пропустил день — серия 0. Сам заход на сайт серию не продолжает."""
+        """Серия живёт только от ответов. Открытие сайта её не продолжает и не сохраняет."""
+        from learning.models import TaskAttempt
+
         today = timezone.localdate()
-        missed = (
-            not self.last_activity_date
-            or (today - self.last_activity_date).days > 1
+        last_at = await (
+            TaskAttempt.objects.filter(student_id=self.pk)
+            .order_by('-created_at')
+            .values_list('created_at', flat=True)
+            .afirst()
         )
+        anchor = timezone.localtime(last_at).date() if last_at else None
+        missed = anchor is None or (today - anchor).days > 1
         if missed and self.streak_days:
             self.streak_days = 0
             await self.asave(update_fields=['streak_days', 'updated_at'])

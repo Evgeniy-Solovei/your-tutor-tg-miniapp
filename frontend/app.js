@@ -1,4 +1,4 @@
-import { api } from './api.js?v=20261203-exams';
+import { api } from './api.js?v=20261203-years';
 import { startAtmosphere } from './atmosphere.js';
 import {
   emptyRegForm,
@@ -672,7 +672,6 @@ async function loadForRoute() {
     state.pendingGrade = null;
     if (!state.inCoursesCatalog) {
       if (!state.selectedGradeCurriculum || state.selectedGradeCurriculum.grade !== myGrade) {
-        showLoading();
         try {
           const cur = await api.getGradeCurriculum(myGrade, id);
           if (currentSeq === _routeLoadSeq) {
@@ -681,7 +680,6 @@ async function loadForRoute() {
         } catch (e) {
           toast(e.message || 'Не удалось загрузить программу твоего класса');
         } finally {
-          hideLoading();
           if (currentSeq === _routeLoadSeq) {
             render();
             syncBrowserUrl(true);
@@ -789,9 +787,8 @@ async function loadForRoute() {
 }
 
 async function loadCatalog() {
-  if (!state.catalog) {
-    showLoading();
-  }
+  if (state.catalog) return;
+  showLoading();
   try {
     state.catalog = await api.catalog();
     const items = state.catalog?.items || state.catalog?.subjects || [];

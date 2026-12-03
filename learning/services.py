@@ -500,6 +500,7 @@ async def submit_answer(
         max_points=max_points,
         time_spent_seconds=spent,
     )
+    await student.update_activity_streak()
 
     await _update_topic_mastery(student, task.topic_id, is_correct or points > 0)
 

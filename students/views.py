@@ -1235,10 +1235,6 @@ class PingSessionView(APIView):
                 'duration_seconds', flat=True
             ).aget()
 
-        if student.last_activity_date != today:
-            student.last_activity_date = today
-            await student.asave(update_fields=['last_activity_date', 'updated_at'])
-
         return Response({
             'status': 'ok',
             'today_total_seconds': log.duration_seconds,

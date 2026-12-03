@@ -744,6 +744,7 @@ class TopicExtraTaskSubmitView(APIView):
             points_earned=1 if is_correct else 0,
             max_points=1,
         )
+        await student.update_activity_streak()
 
         mastery, _ = await TopicMastery.objects.aget_or_create(student=student, topic=task.topic)
         if is_correct:
