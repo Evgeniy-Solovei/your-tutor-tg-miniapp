@@ -1,4 +1,4 @@
-import { api } from './api.js?v=20261203-years';
+import { api } from './api.js?v=20261203-split';
 import { startAtmosphere } from './atmosphere.js';
 import {
   emptyRegForm,
@@ -75,6 +75,8 @@ const state = {
   pendingGrade: null,
   examCurriculum: null,
   openExamYear: null,
+  rehearsalCatalog: null,
+  openRehearsalYear: null,
   gradeTab: 'school',
   selectedExamYear: null,
   showRuleModal: false,
@@ -255,12 +257,14 @@ const SECTION_META = {
   tariffs: { title: 'Тарифы и подписка', icon: '💎', sub: 'Безлимитная практика и разборы' },
   contacts: { title: 'Информация и оферта', icon: '📋', sub: 'Реквизиты и правовые документы' },
   exam: { title: 'Симулятор ЦТ / ЦЭ', icon: '⏱', sub: 'Бланк ответов по шкале РИКЗ' },
-  exams: { title: 'Варианты ЦТ / ЦЭ', icon: '🎟', sub: 'Официальные экзаменационные варианты РИКЗ' },
+  exams: { title: 'ЦТ и ЦЭ', icon: '🎟', sub: 'Официальные бланки РИКЗ по годам' },
+  rehearsals: { title: 'Репетиционные тесты', icon: '📝', sub: 'РТ и ДРТ с ответами и разбором' },
+  izlo: { title: 'Изложения', icon: '📖', sub: 'Выпускной экзамен 9 класса' },
 };
 
 function isExamSectionName(name) {
   const n = String(name || '').toLowerCase();
-  return /цт|цэ|ocr|рикз|60 урок|аверсэв|репетицион|рт\/дрт/.test(n);
+  return /цт|цэ|ocr|рикз|60 урок|аверсэв|репетицион|рт\/дрт|консультац|изложен|дрт/.test(n);
 }
 
 function pathParts() {
@@ -282,6 +286,10 @@ function readRouteFromLocation() {
     const year = parts[1] || null;
     return { route: 'exams', year };
   }
+  if (head === 'rehearsals') {
+    return { route: 'rehearsals', year: parts[1] || null };
+  }
+  if (head === 'izlo') return { route: 'izlo' };
   const map = {
     home: 'home',
     practice: 'practice',
@@ -292,6 +300,8 @@ function readRouteFromLocation() {
     tariffs: 'tariffs',
     contacts: 'contacts',
     exam: 'exam',
+    izlo: 'izlo',
+    rehearsals: 'rehearsals',
   };
   if (!map[head]) return null;
   return { route: map[head] };
@@ -330,6 +340,10 @@ function syncBrowserUrl(replace = false) {
   else if (state.route === 'tariffs') tail = '/tariffs';
   else if (state.route === 'contacts') tail = '/contacts';
   else if (state.route === 'exam') tail = '/exam';
+  else if (state.route === 'izlo') tail = '/izlo';
+  else if (state.route === 'rehearsals') {
+    tail = state.openRehearsalYear ? `/rehearsals/${state.openRehearsalYear}` : '/rehearsals';
+  }
   const next = `${appPrefix()}${tail}${locationTail()}`;
   const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
   if (current === next) return;
@@ -349,6 +363,9 @@ function applyLocationToState() {
   }
   if (parsed.route === 'exams') {
     state.openExamYear = parsed.year || null;
+  }
+  if (parsed.route === 'rehearsals') {
+    state.openRehearsalYear = parsed.year || null;
   }
   return true;
 }
@@ -385,6 +402,15 @@ function updateTopbarBadges() {
 }
 
 function syncTabbar() {
+  const myGrade = Number(state.me?.grade) || 0;
+  document.querySelectorAll('[data-grades]').forEach((btn) => {
+    const allowed = String(btn.dataset.grades || '')
+      .split(',')
+      .map((x) => Number(x))
+      .filter(Boolean);
+    btn.hidden = allowed.length > 0 && !allowed.includes(myGrade);
+  });
+
   const isExamVariants = state.route === 'exams' || state.route === 'exam';
 
   document.querySelectorAll('.sidebar-btn').forEach((btn) => {
@@ -660,6 +686,32 @@ async function loadForRoute() {
         if (currentSeq === _routeLoadSeq) state.examCatalog = pack;
       } catch (e) {
         toast(e.message || 'Не удалось загрузить варианты ЦТ');
+      }
+      if (currentSeq === _routeLoadSeq) render();
+    }
+    return;
+  }
+
+  if (state.route === 'rehearsals') {
+    if (!state.rehearsalCatalog) {
+      try {
+        const pack = await api.rehearsals();
+        if (currentSeq === _routeLoadSeq) state.rehearsalCatalog = pack;
+      } catch (e) {
+        toast(e.message || 'Не удалось загрузить репетиционные тесты');
+      }
+      if (currentSeq === _routeLoadSeq) render();
+    }
+    return;
+  }
+
+  if (state.route === 'izlo') {
+    const id = tgId();
+    if (id && Number(state.me?.grade) === 9 && !state.izloCatalog) {
+      try {
+        state.izloCatalog = await api.izlozheniya(id, state.izloQuery);
+      } catch (e) {
+        toast(e.message || 'Не удалось загрузить изложения');
       }
       if (currentSeq === _routeLoadSeq) render();
     }
@@ -1582,7 +1634,7 @@ function renderHome() {
                             <h3>📖 Изложения (сборник НИО)</h3>
                             <p>Официальные тексты Министерства образования для выпускного экзамена за 9 класс.</p>
                           </div>
-                          <button type="button" class="btn block secondary" data-action="izlo-catalog">Каталог текстов</button>
+                          <button type="button" class="btn block secondary" data-route="izlo">Каталог текстов</button>
                         </div>
                         `
                         : `
@@ -2032,7 +2084,6 @@ function renderGradeCurriculum() {
   const isMyGrade = myGrade === cur.grade;
 
   const schoolSections = (cur.sections || []).filter((sec) => !isExamSectionName(sec.name));
-  const hasExamMaterials = (cur.sections || []).some((sec) => isExamSectionName(sec.name));
   const sectionsHtml = schoolSections.map((sec) => {
     const topicsHtml = (sec.topics || []).map((top) => {
       const tasks = top.task_count || 0;
@@ -2139,31 +2190,20 @@ function renderGradeCurriculum() {
     `;
   }).join('');
 
-  const hasExtra = Boolean(
-    cur.has_extra_materials ||
-    cur.has_ct_ce ||
-    cur.has_izlozheniya ||
-    (cur.collections && cur.collections.length > 0)
+  const schoolTopicTotal = schoolSections.reduce((n, s) => n + (s.topics || []).length, 0);
+  const schoolTaskTotal = schoolSections.reduce(
+    (n, s) => n + (s.topics || []).reduce((m, t) => m + (t.task_count || 0), 0),
+    0,
   );
-
-  const currentTab = hasExtra ? (state.gradeTab || 'school') : 'school';
-
-  const tabSwitcherHtml = hasExtra ? `
-    <div class="period-row" style="margin-bottom:12px; display:flex; gap:8px">
-      <button type="button" class="period-chip ${currentTab !== 'collections' ? 'active' : ''}" data-action="set-grade-tab" data-tab="school" style="flex:1; text-align:center">
-        📚 Школьная программа
-      </button>
-      <button type="button" class="period-chip ${currentTab === 'collections' ? 'active' : ''}" data-action="set-grade-tab" data-tab="collections" style="flex:1; text-align:center">
-        📦 Сборники и практикумы
-      </button>
-    </div>
-  ` : '';
+  const schoolExtraTotal = schoolSections.reduce(
+    (n, s) => n + (s.topics || []).reduce((m, t) => m + (t.extra_task_count || 0), 0),
+    0,
+  );
 
   let contentHtml = '';
 
-  if (currentTab !== 'collections') {
-    // 📚 Школьная программа по учебнику
-    const textbookCnt = cur.school_textbook_tasks_count ?? cur.school_tasks_count ?? cur.total_tasks;
+  if (true) {
+    const textbookCnt = schoolTaskTotal;
     contentHtml = `
       <section class="card" style="margin-bottom:12px">
         <p class="muted" style="font-size:0.88rem; margin-bottom:10px">${
@@ -2179,16 +2219,17 @@ function renderGradeCurriculum() {
           </button>
         `
             : `
+          ${textbookCnt > 0 ? `
           <button type="button" class="btn block secondary" data-action="start-grade-mix-practice" data-grade="${cur.grade}">
             🎯 Микс по учебнику · ${textbookCnt} заданий
-          </button>
+          </button>` : ''}
         `
         }
         ${
-          !isPictureGrade(cur.grade) && (cur.total_extra_tasks || 0) > 0
+          !isPictureGrade(cur.grade) && schoolExtraTotal > 0
             ? `
           <button type="button" class="btn block secondary" style="margin-top:8px" data-action="go-extra-tasks">
-            🧩 Все доп. задания класса · ${cur.total_extra_tasks}
+            🧩 Доп. задания по учебнику · ${schoolExtraTotal}
           </button>
         `
             : ''
@@ -2326,22 +2367,31 @@ function renderGradeCurriculum() {
         </button>
       `}
     </div>
-    <section class="hero" style="margin-bottom:12px">
-      <h1>${esc(cur.title)}</h1>
-      <p class="muted">Школьная программа · ${schoolSections.reduce((n, s) => n + (s.topics || []).length, 0)} тем · учебник: ${cur.school_textbook_tasks_count ?? cur.total_tasks} зад.${
-        cur.total_extra_tasks ? ` · доп. тренажёр: ${cur.total_extra_tasks}` : ''
-      }</p>
-    </section>
-    ${hasExamMaterials ? `
-      <section class="card" style="margin-bottom:12px; border-left:4px solid #10b981">
-        <h2 style="font-size:1.05rem; margin:0 0 6px">ЦТ и ЦЭ — отдельный раздел</h2>
-        <p class="muted" style="margin:0 0 10px">Варианты экзамена не смешиваются со школьной программой. Открой год и выбери нужный бланк.</p>
-        <button type="button" class="btn block primary" data-action="open-exam-variants">🎟 Варианты ЦТ / ЦЭ</button>
-      </section>
-    ` : ''}
-    ${tabSwitcherHtml}
+    <header class="page-lead">
+      <p class="page-kicker">Школьная программа</p>
+      <h1>${cur.grade} класс</h1>
+      <p>Только учебник. ${schoolTopicTotal} тем${schoolTaskTotal ? ` · ${schoolTaskTotal} заданий` : ''}.</p>
+    </header>
     ${contentHtml}
   `;
+}
+
+function examYearTiles(years, openKey, itemHtml) {
+  return years.map((group, index) => {
+    const key = String(group.year || '0');
+    const opened = openKey === key;
+    const label = group.year ? String(group.year) : 'Без года';
+    return `
+      <article class="exam-tile tone-${index % 6}${opened ? ' is-open' : ''}">
+        <button type="button" class="exam-tile-hit" data-action="toggle-exam-year" data-year="${escAttr(key)}" aria-expanded="${opened ? 'true' : 'false'}">
+          <span class="exam-tile-kicker">${opened ? 'Свернуть' : 'Открыть'}</span>
+          <span class="exam-tile-year">${esc(label)}</span>
+          <span class="exam-tile-count">${group.count || (group.variants || group.papers || []).length} бланков</span>
+        </button>
+        ${opened ? `<div class="exam-tile-body">${itemHtml(group)}</div>` : ''}
+      </article>
+    `;
+  }).join('');
 }
 
 function renderExamLibrary() {
@@ -2351,46 +2401,120 @@ function renderExamLibrary() {
   }
   const open = String(state.openExamYear || '');
   const years = pack.years || [];
-  const list = years.map((group) => {
-    const key = String(group.year);
-    const opened = open === key;
+  const first = years[years.length - 1]?.year;
+  const last = years[0]?.year;
+  const grid = examYearTiles(years, open, (group) => {
     const variants = group.variants || [];
-    const body = opened
-      ? `<div style="display:flex; flex-direction:column; gap:8px; margin-top:12px">
-          ${variants.map((v) => `
-            <button type="button" class="btn secondary block exam-variant-btn"
-              data-action="start-exam"
-              data-variant="${v.id}"
-              data-year="${group.year}">
-              <span>${esc(v.title)}</span>
-              <span class="muted">${v.task_count || 0} заданий</span>
-            </button>
-          `).join('') || '<p class="muted">В этом году нет билетов.</p>'}
-        </div>`
-      : '';
-    return `
-      <section class="card exam-year-card" style="margin-bottom:10px">
-        <button type="button" class="exam-year-head" data-action="toggle-exam-year" data-year="${key}" aria-expanded="${opened ? 'true' : 'false'}">
-          <span>
-            <strong>ЦТ / ЦЭ ${esc(key)}</strong>
-            <span class="muted" style="display:block; font-size:0.8rem; margin-top:2px">${variants.length} вариантов</span>
-          </span>
-          <span class="topic-chevron">${opened ? '▾' : '▸'}</span>
-        </button>
-        ${body}
-      </section>
-    `;
-  }).join('');
+    if (!variants.length) return '<p class="muted">В этом году нет билетов.</p>';
+    return `<div class="exam-paper-grid">${variants.map((v) => `
+      <button type="button" class="exam-paper" data-action="start-exam" data-variant="${v.id}" data-year="${group.year}">
+        <span class="exam-paper-name">${esc(v.title)}</span>
+        <span class="exam-paper-meta">${v.task_count || 0} заданий</span>
+      </button>
+    `).join('')}</div>`;
+  });
 
   return `
-    <div class="grade-toolbar">
-      <button type="button" class="btn secondary small" data-route="courses">← Программа 1–11</button>
+    <header class="exam-stage">
+      <div>
+        <p class="page-kicker">Официальные бланки РИКЗ</p>
+        <h1>ЦТ и ЦЭ</h1>
+        <p class="exam-stage-lead">Год крупно. Внутри — варианты, каждый запускается отдельно.</p>
+      </div>
+      <div class="exam-stage-facts">
+        <div><strong>${pack.total || 0}</strong><span>билетов</span></div>
+        <div><strong>${years.length}</strong><span>${first && last ? `${first}–${last}` : 'годы'}</span></div>
+        <div><strong>40</strong><span>заданий в бланке</span></div>
+      </div>
+    </header>
+    <div class="exam-year-grid">
+      ${grid || '<section class="card"><p class="muted">В базе нет вариантов ЦТ.</p></section>'}
     </div>
-    <section class="hero" style="margin-bottom:12px">
-      <h1>Варианты ЦТ и ЦЭ</h1>
-      <p class="muted">${pack.total || 0} билетов в базе, ${years.length} лет. Год свёрнут — открой и выбери вариант.</p>
-    </section>
-    ${list || '<section class="card"><p class="muted">В базе нет вариантов ЦТ.</p></section>'}
+  `;
+}
+
+function renderRehearsals() {
+  const grade = Number(state.me?.grade) || 0;
+  if (grade !== 10 && grade !== 11) {
+    return `
+      <header class="page-lead">
+        <p class="page-kicker">Экзамен</p>
+        <h1>Репетиционные тесты</h1>
+        <p>РТ и ДРТ — подготовка к ЦТ. Этот раздел для 10 и 11 класса.</p>
+      </header>
+    `;
+  }
+  const pack = state.rehearsalCatalog;
+  if (!pack) {
+    return `<section class="card"><p class="muted">Загружаем репетиционные тесты…</p></section>`;
+  }
+  const open = String(state.openRehearsalYear || '');
+  const years = pack.years || [];
+  const grid = examYearTiles(years, open, (group) => {
+    const papers = group.papers || [];
+    if (!papers.length) return '<p class="muted">В этом году нет бланков.</p>';
+    return `<div class="exam-paper-grid">${papers.map((p) => `
+      <button type="button" class="exam-paper" data-action="start-rehearsal" data-topic="${p.topic_id}">
+        <span class="exam-paper-name">${esc(p.kind)} · ${esc(p.title)}</span>
+        <span class="exam-paper-meta">${p.task_count || 0} заданий с разбором</span>
+      </button>
+    `).join('')}</div>`;
+  });
+  return `
+    <header class="exam-stage">
+      <div>
+        <p class="page-kicker">РТ и ДРТ · не школьный учебник</p>
+        <h1>Репетиционные тесты</h1>
+        <p class="exam-stage-lead">Это пробные бланки перед ЦТ: вопрос, ответ и разбор. Изложения 9 класса здесь не лежат.</p>
+      </div>
+      <div class="exam-stage-facts">
+        <div><strong>${pack.total || 0}</strong><span>бланков</span></div>
+        <div><strong>${years.length}</strong><span>лет</span></div>
+      </div>
+    </header>
+    <div class="exam-year-grid">
+      ${grid || '<section class="card"><p class="muted">В базе нет репетиционных тестов.</p></section>'}
+    </div>
+  `;
+}
+
+function renderIzloPage() {
+  const grade = Number(state.me?.grade) || 0;
+  if (grade !== 9) {
+    return `
+      <header class="page-lead">
+        <p class="page-kicker">Экзамен 9 класса</p>
+        <h1>Изложения</h1>
+        <p>Выпускное изложение сдают в 9 классе. В школьную программу и в ЦТ оно не входит.</p>
+      </header>
+    `;
+  }
+  const items = state.izloCatalog?.items || [];
+  const list = items.map((it) => `
+    <button type="button" class="exam-paper" data-action="izlo-pick" data-task-id="${it.id}">
+      <span class="exam-paper-name">${esc(it.title)}</span>
+      <span class="exam-paper-meta">${it.word_count ? `~${it.word_count} слов` : 'текст НИО'}</span>
+    </button>
+  `).join('');
+  return `
+    <header class="exam-stage">
+      <div>
+        <p class="page-kicker">Выпускной экзамен</p>
+        <h1>Изложения</h1>
+        <p class="exam-stage-lead">${esc(state.izloCatalog?.source || 'Сборник НИО')}. ${items.length} текстов, отдельно от учебника.</p>
+      </div>
+      <div class="exam-stage-facts">
+        <div><strong>${items.length}</strong><span>текстов</span></div>
+        <div><strong>9</strong><span>класс</span></div>
+      </div>
+    </header>
+    <div class="exam-search">
+      <input class="input" id="izlo-search" placeholder="Название текста" value="${esc(state.izloQuery)}" />
+      <button type="button" class="btn secondary" data-action="izlo-search">Найти</button>
+    </div>
+    <div class="exam-paper-grid">
+      ${list || '<p class="muted">Ничего не найдено</p>'}
+    </div>
   `;
 }
 
@@ -2660,9 +2784,6 @@ function renderCourses() {
     ${
       subject
         ? `
-           ${myGrade === 9 ? izloCardHtml : ''}
-           ${myGrade === 11 ? ctCardHtml : ''}
-
            <section class="card">
              <h2>🏫 Программа по учебнику</h2>
              <p class="muted" style="margin-bottom:12px">Открой свой класс → тему → учебник / доп. задания / разбор с ИИ.</p>
@@ -3958,6 +4079,8 @@ function render() {
     if (state.route === 'home') root.innerHTML = renderHome();
     else if (state.route === 'courses') root.innerHTML = renderCourses();
     else if (state.route === 'exams') root.innerHTML = renderExamLibrary();
+    else if (state.route === 'rehearsals') root.innerHTML = renderRehearsals();
+    else if (state.route === 'izlo') root.innerHTML = renderIzloPage();
     else if (state.route === 'exam') root.innerHTML = renderExamSimulator();
     else if (state.route === 'extra-tasks') root.innerHTML = renderExtraTasks();
     else if (state.route === 'practice') root.innerHTML = renderPractice();
@@ -4328,9 +4451,36 @@ async function handleAction(action, t, e) {
     }
     if (action === 'toggle-exam-year') {
       const year = t.dataset.year || '';
-      state.openExamYear = state.openExamYear === year ? null : year;
+      if (state.route === 'rehearsals') {
+        state.openRehearsalYear = state.openRehearsalYear === year ? null : year;
+      } else {
+        state.openExamYear = state.openExamYear === year ? null : year;
+      }
       syncBrowserUrl(false);
       render();
+      return;
+    }
+    if (action === 'start-rehearsal') {
+      const topicId = Number(t.dataset.topic);
+      const id = tgId();
+      if (!id || !topicId) return;
+      state.loading = true;
+      render();
+      try {
+        state.daily = await api.startTopicPractice(id, topicId, 'rehearsal');
+        if (state.daily?.current_task?.options) {
+          state.daily.current_task.options = shuffleArray(state.daily.current_task.options);
+        }
+        state.selected = new Set();
+        state.answerText = '';
+        state.feedback = null;
+        setRoute('practice');
+      } catch (err) {
+        toast(err.message || 'Не удалось открыть бланк');
+      } finally {
+        state.loading = false;
+        render();
+      }
       return;
     }
     if (action === 'go-extra-tasks') {

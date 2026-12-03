@@ -78,6 +78,7 @@ export const api = {
   tracks: (subjectId) => request(`/knowledge/subjects/${subjectId}/tracks/`),
   catalog: () => request('/knowledge/catalog/'),
   examVariants: () => request('/knowledge/exam-variants/'),
+  rehearsals: () => request('/knowledge/rehearsals/'),
   getGradeCurriculum: (grade, tgId = null) =>
     request(`/knowledge/grade/${grade}/${tgId ? `?tg_id=${tgId}` : ''}`),
   getExtraTasksSummary: (grade = 1, tgId = null) =>

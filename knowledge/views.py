@@ -52,6 +52,60 @@ class ExamVariantCatalogView(APIView):
         return Response(payload)
 
 
+class RehearsalCatalogView(APIView):
+    """РТ и ДРТ: бланки с ответом и разбором, свёрнутые по году. Это не изложения."""
+
+    async def get(self, request):
+        import re
+        from django.core.cache import cache
+
+        cache_key = 'rehearsal_catalog_v1'
+        try:
+            cached = await cache.aget(cache_key)
+        except Exception:
+            cached = None
+        if cached:
+            return Response(cached)
+
+        year_re = re.compile(r'(20\d{2}|19\d{2})')
+        papers = []
+        async for topic in (
+            Topic.objects.filter(is_active=True, section__name__startswith='Консультация')
+            .select_related('section')
+            .annotate(task_count=Count('tasks', filter=Q(tasks__is_active=True)))
+            .order_by('section__name', 'id')
+        ):
+            raw = topic.section.name
+            title = raw.split('·', 1)[-1].strip() if '·' in raw else raw
+            low = title.lower()
+            kind = 'ДРТ' if low.startswith('дрт') or low.startswith('drt') or 'дрт' in low else 'РТ'
+            found = year_re.search(title)
+            year = int(found.group(1)) if found else 0
+            if not topic.task_count:
+                continue
+            papers.append({
+                'topic_id': topic.id,
+                'title': title,
+                'kind': kind,
+                'year': year,
+                'task_count': topic.task_count,
+            })
+
+        grouped: dict[int, list] = {}
+        for paper in papers:
+            grouped.setdefault(paper['year'], []).append(paper)
+        years = [
+            {'year': year, 'count': len(items), 'papers': items}
+            for year, items in sorted(grouped.items(), key=lambda pair: pair[0], reverse=True)
+        ]
+        payload = {'total': len(papers), 'years': years}
+        try:
+            await cache.aset(cache_key, payload, 3600)
+        except Exception:
+            pass
+        return Response(payload)
+
+
 class SubjectListView(APIView):
     async def get(self, request):
         subjects = [
@@ -185,7 +239,7 @@ async def _curriculum_base_payload(grade: int) -> dict:
     """Структура класса без прогресса ученика — кэшируется (счётчики почти статичны)."""
     from django.core.cache import cache
 
-    cache_key = f'curriculum_base_v9_g{grade}'
+    cache_key = f'curriculum_base_v10_g{grade}'
     try:
         cached = await cache.aget(cache_key)
         if cached:
@@ -338,7 +392,7 @@ async def _curriculum_base_payload(grade: int) -> dict:
 
     payload = {
         'grade': grade,
-        'title': f'{grade} класс' if grade <= 10 else '11 класс / ЦТ и ЦЭ',
+        'title': f'{grade} класс',
         'total_topics': len(topics),
         'total_tasks': total_tasks,
         'school_textbook_tasks_count': school_textbook_tasks_count,

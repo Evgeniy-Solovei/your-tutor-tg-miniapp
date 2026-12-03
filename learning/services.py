@@ -178,6 +178,8 @@ async def _populate_session_tasks(
             qs = qs.filter(answer_format=Task.AnswerFormat.TEXT).exclude(source__startswith='Сборник изложений')
         elif mode == 'izlozhenie':
             qs = qs.filter(source__startswith='Сборник изложений')
+        elif mode == 'rehearsal':
+            qs = qs.filter(source__startswith='РТ/ДРТ')
         elif mode == 'school':
             qs = await _prefer_textbook_tasks(qs.exclude(source__startswith='Сборник изложений'))
 

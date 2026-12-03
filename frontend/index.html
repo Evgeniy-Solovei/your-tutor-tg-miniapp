@@ -70,7 +70,7 @@
     <link rel="preload" href="./fonts/onest-600-cyrillic.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="./fonts/onest-700-cyrillic.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="./fonts.css?v=20261122-v17-fontready" />
-    <link rel="stylesheet" href="./styles.css?v=20261203-years" />
+    <link rel="stylesheet" href="./styles.css?v=20261203-split" />
 
     <!-- Глобальный перехватчик JS-ошибок → логи контейнера через бэкенд -->
     <script>
@@ -210,10 +210,18 @@
           </button>
 
           <div class="sidebar-group-title">ЭКЗАМЕНЫ & РЕЗУЛЬТАТЫ</div>
-          <button type="button" class="sidebar-btn" data-route="exams">
+          <button type="button" class="sidebar-btn" data-route="exams" data-grades="10,11">
             <span class="sidebar-icon">🎟</span>
-            <span class="sidebar-text">Варианты ЦТ / ЦЭ</span>
+            <span class="sidebar-text">ЦТ и ЦЭ</span>
             <span class="sidebar-badge">РИКЗ</span>
+          </button>
+          <button type="button" class="sidebar-btn" data-route="rehearsals" data-grades="10,11">
+            <span class="sidebar-icon">📝</span>
+            <span class="sidebar-text">Репетиционные тесты</span>
+          </button>
+          <button type="button" class="sidebar-btn" data-route="izlo" data-grades="9">
+            <span class="sidebar-icon">📖</span>
+            <span class="sidebar-text">Изложения</span>
           </button>
           <button type="button" class="sidebar-btn" data-route="stats">
             <span class="sidebar-icon">📊</span>
@@ -320,6 +328,6 @@
         if (_tg) { _tg.ready(); _tg.expand(); }
       } catch (e) {}
     </script>
-    <script type="module" src="./app.js?v=20261203-years"></script>
+    <script type="module" src="./app.js?v=20261203-split"></script>
   </body>
 </html>
