@@ -21,17 +21,17 @@ export const THEMES = {
     id: 'calm',
     label: '🌿 Дзен',
     nextTheme: 'aurora',
-    nextLabel: '🌈 Аврора',
+    nextLabel: '🌤 Светлая',
     sub: 'чистый фокус',
     toast: 'Тема: Минимал Дзен 🌿',
   },
   aurora: {
     id: 'aurora',
-    label: '🌈 Аврора',
+    label: '🌤 Светлая',
     nextTheme: 'vibe',
     nextLabel: '⚡ Вайб',
-    sub: 'учиться — это красиво',
-    toast: 'Тема: Аврора 🌈',
+    sub: 'спокойно читать и решать',
+    toast: 'Тема: Светлая',
   },
 };
 

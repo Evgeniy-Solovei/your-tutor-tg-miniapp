@@ -1,463 +1,286 @@
-/* Тема «Аврора». Все правила только под [data-theme='aurora'] — vibe/ultra/calm не трогаются.
-   Анимируем только transform/opacity: без filter:blur и без backdrop-filter на карточках,
-   иначе слабые телефоны в Telegram снова начнут дёргаться. */
+/* «Аврора» — светлая тема. Правила только под [data-theme='aurora'].
+   Без анимаций появления: экран перерисовывается целиком, и fade заново
+   выглядит как моргание. */
 
 [data-theme='aurora'] {
   --font: 'Onest', 'Segoe UI', -apple-system, sans-serif;
-  --font-display: 'Unbounded', 'Onest', sans-serif;
-  --bg0: #0c0a1d;
-  --bg1: #15112e;
-  --bg-gradient: #0c0a1d;
-  --ink: #fbf8ff;
-  --muted: #b9b1d9;
-  --accent: #7cf5d4;
-  --accent-ink: #0c0a1d;
-  --accent-glow: rgba(124, 245, 212, 0.42);
-  --danger: #ff6b9a;
-  --ok: #7cf5d4;
-  --card: rgba(26, 21, 56, 0.78);
-  --card-border: rgba(196, 181, 253, 0.2);
-  --card-hover: rgba(34, 28, 72, 0.9);
-  --shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 18px 40px rgba(5, 3, 20, 0.55);
-  --hover-shadow: 0 0 0 1px rgba(124, 245, 212, 0.35), 0 22px 50px rgba(5, 3, 20, 0.6);
-  --radius: 26px;
-  --tab-bg: rgba(20, 16, 44, 0.94);
-  --option-bg: rgba(255, 255, 255, 0.045);
-  --veil: linear-gradient(180deg, rgba(12, 10, 29, 0.3), rgba(12, 10, 29, 0.92));
-  --chip-active: #ff8fd8;
-  --au-mint: #7cf5d4;
-  --au-pink: #ff8fd8;
-  --au-violet: #a78bfa;
-  --au-sun: #ffd76a;
-  --au-sky: #6cc6ff;
-  --au-grad: linear-gradient(120deg, var(--au-mint), var(--au-sky) 35%, var(--au-violet) 65%, var(--au-pink));
-  --au-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --font-display: 'Onest', 'Segoe UI', sans-serif;
+  --bg0: #f4f1ea;
+  --bg1: #fffdf8;
+  --bg-gradient: #f4f1ea;
+  --ink: #2c2733;
+  --muted: #6f6878;
+  --accent: #3f8f78;
+  --accent-ink: #ffffff;
+  --accent-glow: rgba(63, 143, 120, 0.18);
+  --danger: #c45b6a;
+  --ok: #2f8a62;
+  --card: #fffdf8;
+  --card-border: rgba(44, 39, 51, 0.1);
+  --card-hover: #fff;
+  --shadow: 0 1px 2px rgba(44, 39, 51, 0.04), 0 10px 28px rgba(44, 39, 51, 0.06);
+  --hover-shadow: 0 14px 32px rgba(44, 39, 51, 0.08);
+  --radius: 20px;
+  --tab-bg: #fffdf8;
+  --option-bg: #f7f4ee;
+  --veil: linear-gradient(180deg, rgba(244, 241, 234, 0.2), rgba(244, 241, 234, 0.92));
+  --chip-active: #3f8f78;
 }
 
-/* ── Живое северное сияние на фоне ── */
+[data-theme='aurora'] html,
 [data-theme='aurora'] body {
-  background: var(--bg0);
-}
-
-[data-theme='aurora'] body::before,
-[data-theme='aurora'] body::after {
-  content: '';
-  position: fixed;
-  inset: -20vmax;
-  z-index: 0;
-  pointer-events: none;
-  will-change: transform;
-}
-
-[data-theme='aurora'] body::before {
   background:
-    radial-gradient(38vmax 26vmax at 18% 22%, rgba(124, 245, 212, 0.22), transparent 70%),
-    radial-gradient(34vmax 24vmax at 82% 18%, rgba(255, 143, 216, 0.2), transparent 70%),
-    radial-gradient(40vmax 30vmax at 60% 88%, rgba(167, 139, 250, 0.24), transparent 70%);
-  animation: au-drift 26s ease-in-out infinite alternate;
-}
-
-/* Звёздная пыль: два слоя точек, мерцают по очереди */
-[data-theme='aurora'] body::after {
-  inset: 0;
-  background-image:
-    radial-gradient(1.5px 1.5px at 12% 18%, rgba(255, 255, 255, 0.8), transparent 60%),
-    radial-gradient(1px 1px at 28% 72%, rgba(255, 255, 255, 0.6), transparent 60%),
-    radial-gradient(1.5px 1.5px at 46% 34%, rgba(255, 215, 106, 0.8), transparent 60%),
-    radial-gradient(1px 1px at 64% 82%, rgba(255, 255, 255, 0.6), transparent 60%),
-    radial-gradient(1.5px 1.5px at 78% 40%, rgba(124, 245, 212, 0.8), transparent 60%),
-    radial-gradient(1px 1px at 90% 12%, rgba(255, 255, 255, 0.7), transparent 60%),
-    radial-gradient(1px 1px at 6% 90%, rgba(255, 143, 216, 0.7), transparent 60%);
-  animation: au-twinkle 6s ease-in-out infinite alternate;
+    radial-gradient(42rem 24rem at 0% -10%, rgba(255, 214, 170, 0.45), transparent 60%),
+    radial-gradient(36rem 22rem at 100% 0%, rgba(186, 214, 236, 0.4), transparent 55%),
+    var(--bg0);
+  color: var(--ink);
 }
 
 [data-theme='aurora'] .app-shell {
-  z-index: 1;
+  background: transparent;
 }
 
-@keyframes au-drift {
-  0% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
-  50% { transform: translate3d(4vmax, -3vmax, 0) rotate(8deg) scale(1.08); }
-  100% { transform: translate3d(-3vmax, 2vmax, 0) rotate(-6deg) scale(1.02); }
+[data-theme='aurora'] .desktop-sidebar {
+  background: rgba(255, 253, 248, 0.92);
+  border-right: 1px solid rgba(44, 39, 51, 0.08);
+  color: var(--ink);
 }
 
-@keyframes au-twinkle {
-  from { opacity: 0.35; }
-  to { opacity: 0.9; }
+[data-theme='aurora'] .sidebar-group-title,
+[data-theme='aurora'] .brand-sub,
+[data-theme='aurora'] .sidebar-user-grade {
+  color: var(--muted);
 }
 
-/* ── Бренд и навигация ── */
 [data-theme='aurora'] .brand-mark {
-  background: var(--au-grad);
-  background-size: 200% 200%;
-  color: #0c0a1d;
-  box-shadow: 0 0 26px rgba(124, 245, 212, 0.35);
-  animation: au-flow 8s linear infinite;
+  background: #3f8f78;
+  color: #fff;
+  box-shadow: none;
 }
 
 [data-theme='aurora'] .brand-name {
-  background: var(--au-grad);
-  background-size: 200% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: au-flow 10s linear infinite;
-}
-
-@keyframes au-flow {
-  0% { background-position: 0% 50%; }
-  100% { background-position: 200% 50%; }
-}
-
-[data-theme='aurora'] .topbar {
-  background: rgba(20, 16, 44, 0.72);
-  -webkit-backdrop-filter: saturate(160%) blur(14px);
-  backdrop-filter: saturate(160%) blur(14px);
-  border-color: rgba(196, 181, 253, 0.18);
-}
-
-@media (min-width: 900px) {
-  [data-theme='aurora'] .desktop-sidebar {
-    background: rgba(16, 13, 36, 0.78);
-    -webkit-backdrop-filter: saturate(160%) blur(14px);
-    backdrop-filter: saturate(160%) blur(14px);
-    border-right: 1px solid rgba(196, 181, 253, 0.14);
-  }
+  background: none;
+  color: var(--ink);
+  -webkit-text-fill-color: var(--ink);
 }
 
 [data-theme='aurora'] .sidebar-btn {
-  border-radius: 16px;
-  transition: transform 0.25s var(--au-spring), background 0.2s ease, color 0.2s ease;
+  color: var(--ink);
+  border-radius: 14px;
 }
 
 [data-theme='aurora'] .sidebar-btn:hover {
-  transform: translateX(4px);
+  background: rgba(63, 143, 120, 0.08);
+  transform: none;
 }
 
 [data-theme='aurora'] .sidebar-btn.active {
-  background: linear-gradient(120deg, rgba(124, 245, 212, 0.22), rgba(167, 139, 250, 0.22));
-  color: #fff;
-  box-shadow: inset 3px 0 0 var(--au-mint), 0 8px 24px rgba(124, 245, 212, 0.12);
+  background: #e7f3ee;
+  color: #1f5c4a;
+  box-shadow: inset 3px 0 0 #3f8f78;
 }
 
-[data-theme='aurora'] .sidebar-btn.active .sidebar-icon {
-  animation: au-bob 2.4s ease-in-out infinite;
-  display: inline-block;
-}
-
-[data-theme='aurora'] .tab.active {
-  background: var(--au-grad);
-  color: #0c0a1d;
-  box-shadow: 0 6px 20px rgba(124, 245, 212, 0.3);
-}
-
-@keyframes au-bob {
-  0%, 100% { transform: translateY(0) rotate(0deg); }
-  50% { transform: translateY(-3px) rotate(-6deg); }
+[data-theme='aurora'] .topbar {
+  background: rgba(255, 253, 248, 0.94);
+  border-color: rgba(44, 39, 51, 0.08);
+  box-shadow: var(--shadow);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 [data-theme='aurora'] .topbar-pill {
-  transition: transform 0.3s var(--au-spring);
+  background: #f3efe6;
+  color: var(--ink);
 }
 
-[data-theme='aurora'] .topbar-pill:hover {
-  transform: translateY(-2px) scale(1.04);
+[data-theme='aurora'] .topbar-pill .pill-val {
+  background: none;
+  color: var(--ink);
+  -webkit-text-fill-color: var(--ink);
 }
 
-[data-theme='aurora'] .topbar-pill-streak .pill-val {
-  background: linear-gradient(90deg, var(--au-sun), var(--au-pink));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+[data-theme='aurora'] .tab.active {
+  background: #3f8f78;
+  color: #fff;
+  box-shadow: none;
 }
 
-/* ── Карточки: стекло + переливающаяся рамка при наведении ── */
 [data-theme='aurora'] .card,
 [data-theme='aurora'] .hero,
 [data-theme='aurora'] .stat,
 [data-theme='aurora'] .exam-tile,
 [data-theme='aurora'] .grade-tile {
-  position: relative;
-  border-radius: var(--radius);
-  transition: transform 0.35s var(--au-spring), box-shadow 0.3s ease, border-color 0.3s ease;
+  background: var(--card);
+  border-color: var(--card-border);
+  box-shadow: var(--shadow);
+  color: var(--ink);
 }
 
 [data-theme='aurora'] .card::after,
 [data-theme='aurora'] .exam-tile::after,
-[data-theme='aurora'] .grade-tile::after {
-  content: '';
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  padding: 1px;
-  background: var(--au-grad);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  opacity: 0;
-  transition: opacity 0.3s ease;
-  pointer-events: none;
+[data-theme='aurora'] .grade-tile::after,
+[data-theme='aurora'] .hero::after {
+  content: none;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  [data-theme='aurora'] .card:hover,
-  [data-theme='aurora'] .exam-tile:hover,
-  [data-theme='aurora'] .grade-tile:hover {
-    transform: translateY(-4px);
-    box-shadow: var(--hover-shadow);
-  }
-
-  [data-theme='aurora'] .card:hover::after,
-  [data-theme='aurora'] .exam-tile:hover::after,
-  [data-theme='aurora'] .grade-tile:hover::after {
-    opacity: 1;
-  }
-}
-
-/* Появление экрана: карточки въезжают лесенкой */
+[data-theme='aurora'] .view,
 [data-theme='aurora'] .view > * {
-  animation: au-rise 0.55s var(--au-spring) both;
+  animation: none;
 }
 
-[data-theme='aurora'] .view > *:nth-child(2) { animation-delay: 0.05s; }
-[data-theme='aurora'] .view > *:nth-child(3) { animation-delay: 0.1s; }
-[data-theme='aurora'] .view > *:nth-child(4) { animation-delay: 0.15s; }
-[data-theme='aurora'] .view > *:nth-child(5) { animation-delay: 0.2s; }
-[data-theme='aurora'] .view > *:nth-child(n + 6) { animation-delay: 0.25s; }
-
-@keyframes au-rise {
-  from { opacity: 0; transform: translateY(14px) scale(0.985); }
-  to { opacity: 1; transform: none; }
-}
-
-/* ── Заголовки страниц ── */
 [data-theme='aurora'] .page-lead h1,
 [data-theme='aurora'] .exam-stage h1,
 [data-theme='aurora'] .hero h1,
-[data-theme='aurora'] .desktop-hero-title {
-  background: linear-gradient(100deg, #fff 30%, var(--au-mint) 55%, var(--au-pink) 80%);
-  background-size: 200% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: au-flow 12s linear infinite;
+[data-theme='aurora'] .desktop-hero-title,
+[data-theme='aurora'] .exam-tile-year {
+  background: none;
+  color: var(--ink);
+  -webkit-text-fill-color: var(--ink);
+  animation: none;
 }
 
 [data-theme='aurora'] .page-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
-  border-radius: 999px;
-  background: rgba(124, 245, 212, 0.1);
-  border: 1px solid rgba(124, 245, 212, 0.28);
-  color: var(--au-mint);
+  color: #3f8f78;
+  background: #e7f3ee;
+  border: 0;
+  letter-spacing: 0.08em;
 }
 
-/* ── Кнопки: градиент, блик, пружина ── */
 [data-theme='aurora'] .btn {
-  position: relative;
-  overflow: hidden;
-  background: var(--au-grad);
-  background-size: 160% 100%;
-  color: #0c0a1d;
-  font-weight: 700;
-  box-shadow: 0 10px 26px rgba(124, 245, 212, 0.22);
-  transition: transform 0.3s var(--au-spring), box-shadow 0.25s ease, background-position 0.6s ease;
-}
-
-[data-theme='aurora'] .btn::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -60%;
-  width: 40%;
-  height: 100%;
-  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.55), transparent);
-  transform: skewX(-20deg);
-  transition: left 0.7s ease;
-  pointer-events: none;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  [data-theme='aurora'] .btn:hover:not(:disabled) {
-    transform: translateY(-2px) scale(1.02);
-    background-position: 100% 0;
-    box-shadow: 0 14px 34px rgba(167, 139, 250, 0.32);
-  }
-
-  [data-theme='aurora'] .btn:hover:not(:disabled)::before {
-    left: 130%;
-  }
-}
-
-[data-theme='aurora'] .btn:active:not(:disabled) {
-  transform: scale(0.96);
-  transition-duration: 0.08s;
-}
-
-[data-theme='aurora'] .btn.secondary {
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--ink);
-  border: 1px solid rgba(196, 181, 253, 0.26);
+  background: #3f8f78;
+  color: #fff;
   box-shadow: none;
 }
 
+[data-theme='aurora'] .btn::before {
+  content: none;
+}
+
+[data-theme='aurora'] .btn:hover:not(:disabled),
+[data-theme='aurora'] .btn:active:not(:disabled) {
+  background: #357a67;
+  transform: none;
+  box-shadow: none;
+}
+
+[data-theme='aurora'] .btn.secondary {
+  background: #fff;
+  color: var(--ink);
+  border: 1px solid rgba(44, 39, 51, 0.12);
+}
+
 [data-theme='aurora'] .btn.secondary:hover:not(:disabled) {
-  border-color: var(--au-mint);
-  box-shadow: 0 0 0 3px rgba(124, 245, 212, 0.12);
+  background: #f7f4ee;
+  border-color: rgba(63, 143, 120, 0.45);
+  box-shadow: none;
 }
 
 [data-theme='aurora'] .chip.active,
 [data-theme='aurora'] .period-chip.active {
-  background: linear-gradient(120deg, var(--au-pink), var(--au-violet));
+  background: #3f8f78;
   color: #fff;
   border-color: transparent;
 }
 
-/* ── Ответы: пружинный тап, «вау» за верный, мягкая тряска за ошибку ── */
 [data-theme='aurora'] .option,
-[data-theme='aurora'] .extra-opt-btn {
-  border-radius: 18px;
-  transition: transform 0.25s var(--au-spring), border-color 0.2s ease, background 0.2s ease;
+[data-theme='aurora'] .extra-opt-btn,
+[data-theme='aurora'] .exam-paper {
+  background: #fff;
+  color: var(--ink);
+  border-color: rgba(44, 39, 51, 0.1);
 }
 
-@media (hover: hover) and (pointer: fine) {
-  [data-theme='aurora'] .option:hover,
-  [data-theme='aurora'] .extra-opt-btn:hover:not(:disabled) {
-    transform: translateY(-2px);
-    border-color: rgba(124, 245, 212, 0.5);
-    background: rgba(124, 245, 212, 0.07);
-  }
+[data-theme='aurora'] .option:hover,
+[data-theme='aurora'] .extra-opt-btn:hover:not(:disabled),
+[data-theme='aurora'] .exam-paper:hover {
+  background: #f7f4ee;
+  border-color: rgba(63, 143, 120, 0.4);
+  transform: none;
 }
 
 [data-theme='aurora'] .option.selected,
 [data-theme='aurora'] .extra-opt-btn.selected {
-  background: linear-gradient(120deg, rgba(124, 245, 212, 0.2), rgba(167, 139, 250, 0.2));
-  border-color: var(--au-mint);
-  color: #fff;
-  box-shadow: 0 0 0 3px rgba(124, 245, 212, 0.16);
-}
-
-[data-theme='aurora'] .extra-opt-btn.correct-ans {
-  position: relative;
-  background: rgba(124, 245, 212, 0.18) !important;
-  color: var(--au-mint) !important;
-  border-color: var(--au-mint) !important;
-  animation: au-pop 0.55s var(--au-spring);
-}
-
-[data-theme='aurora'] .extra-opt-btn.correct-ans::after {
-  content: '✨';
-  position: absolute;
-  right: 14px;
-  top: 50%;
-  transform: translateY(-50%);
-  animation: au-spark 0.9s ease-out both;
-}
-
-[data-theme='aurora'] .extra-opt-btn.wrong-ans {
-  background: rgba(255, 107, 154, 0.16) !important;
-  color: var(--au-pink) !important;
-  border-color: var(--au-pink) !important;
-  animation: au-shake 0.4s ease;
-}
-
-@keyframes au-pop {
-  0% { transform: scale(1); }
-  40% { transform: scale(1.04); }
-  100% { transform: scale(1); }
-}
-
-@keyframes au-spark {
-  0% { opacity: 0; transform: translateY(-50%) scale(0.4) rotate(-30deg); }
-  60% { opacity: 1; transform: translateY(-50%) scale(1.3) rotate(10deg); }
-  100% { opacity: 1; transform: translateY(-50%) scale(1) rotate(0deg); }
-}
-
-@keyframes au-shake {
-  0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-5px); }
-  50% { transform: translateX(4px); }
-  75% { transform: translateX(-2px); }
-}
-
-/* ── Плитки годов ЦТ и классов ── */
-[data-theme='aurora'] .exam-tile-hit {
-  background:
-    radial-gradient(120% 90% at 100% 0%, rgba(124, 245, 212, 0.14), transparent 55%),
-    rgba(26, 21, 56, 0.6);
-}
-
-[data-theme='aurora'] .exam-tile.tone-1 .exam-tile-hit { background: radial-gradient(120% 90% at 100% 0%, rgba(167, 139, 250, 0.2), transparent 55%), rgba(26, 21, 56, 0.6); }
-[data-theme='aurora'] .exam-tile.tone-2 .exam-tile-hit { background: radial-gradient(120% 90% at 100% 0%, rgba(255, 215, 106, 0.16), transparent 55%), rgba(26, 21, 56, 0.6); }
-[data-theme='aurora'] .exam-tile.tone-3 .exam-tile-hit { background: radial-gradient(120% 90% at 100% 0%, rgba(108, 198, 255, 0.18), transparent 55%), rgba(26, 21, 56, 0.6); }
-[data-theme='aurora'] .exam-tile.tone-4 .exam-tile-hit { background: radial-gradient(120% 90% at 100% 0%, rgba(255, 143, 216, 0.18), transparent 55%), rgba(26, 21, 56, 0.6); }
-
-[data-theme='aurora'] .exam-tile {
+  background: #e7f3ee;
+  color: #1f5c4a;
+  border-color: #3f8f78;
   box-shadow: none;
 }
 
-[data-theme='aurora'] .exam-tile-year {
-  background: linear-gradient(120deg, #fff, var(--au-mint));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  transition: transform 0.35s var(--au-spring);
+[data-theme='aurora'] .extra-opt-btn.correct-ans {
+  background: #e5f6ee !important;
+  color: #1f7a4d !important;
+  border-color: #8dceb0 !important;
+  animation: none;
 }
 
-[data-theme='aurora'] .exam-tile:hover .exam-tile-year {
-  transform: scale(1.06) rotate(-2deg);
+[data-theme='aurora'] .extra-opt-btn.correct-ans::after {
+  content: none;
 }
 
-[data-theme='aurora'] .exam-paper {
-  border-radius: 16px;
-  transition: transform 0.25s var(--au-spring), border-color 0.2s ease;
+[data-theme='aurora'] .extra-opt-btn.wrong-ans {
+  background: #fdecee !important;
+  color: #9d3d4a !important;
+  border-color: #f0b8c0 !important;
+  animation: none;
 }
 
-[data-theme='aurora'] .exam-paper:hover {
-  transform: translateY(-2px);
-  border-color: var(--au-mint);
+[data-theme='aurora'] .exam-tile-hit,
+[data-theme='aurora'] .exam-tile.tone-0 .exam-tile-hit,
+[data-theme='aurora'] .exam-tile.tone-1 .exam-tile-hit,
+[data-theme='aurora'] .exam-tile.tone-2 .exam-tile-hit,
+[data-theme='aurora'] .exam-tile.tone-3 .exam-tile-hit,
+[data-theme='aurora'] .exam-tile.tone-4 .exam-tile-hit,
+[data-theme='aurora'] .exam-tile.tone-5 .exam-tile-hit {
+  background: #fffdf8;
+  color: var(--ink);
+}
+
+[data-theme='aurora'] .exam-tile {
+  box-shadow: var(--shadow);
+}
+
+[data-theme='aurora'] .exam-tile-kicker,
+[data-theme='aurora'] .exam-tile-count,
+[data-theme='aurora'] .exam-paper-meta {
+  color: var(--muted);
 }
 
 [data-theme='aurora'] .grade-tile.my-grade,
 [data-theme='aurora'] .grade-tile.active {
-  background: linear-gradient(140deg, rgba(124, 245, 212, 0.18), rgba(167, 139, 250, 0.16));
-  border-color: rgba(124, 245, 212, 0.45);
+  background: #e7f3ee;
+  border-color: rgba(63, 143, 120, 0.35);
+  color: var(--ink);
 }
 
-/* ── Поля ввода ── */
+[data-theme='aurora'] .input,
+[data-theme='aurora'] textarea.input {
+  background: #fff;
+  color: var(--ink);
+  border-color: rgba(44, 39, 51, 0.14);
+}
+
 [data-theme='aurora'] .input:focus {
   outline: none;
-  border-color: var(--au-mint);
-  box-shadow: 0 0 0 4px rgba(124, 245, 212, 0.14);
+  border-color: #3f8f78;
+  box-shadow: 0 0 0 3px rgba(63, 143, 120, 0.15);
 }
 
-/* ── Скроллбар ── */
-[data-theme='aurora'] ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+[data-theme='aurora'] .muted,
+[data-theme='aurora'] .exam-stage-lead,
+[data-theme='aurora'] .page-lead p {
+  color: var(--muted);
 }
 
-[data-theme='aurora'] ::-webkit-scrollbar-thumb {
-  background: linear-gradient(var(--au-mint), var(--au-violet));
-  border-radius: 999px;
-  border: 3px solid var(--bg0);
+[data-theme='aurora'] .exam-stage-facts div {
+  background: #fff;
+  border-color: var(--card-border);
+}
+
+[data-theme='aurora'] .exam-stage-facts strong {
+  color: var(--ink);
 }
 
 [data-theme='aurora'] ::selection {
-  background: rgba(255, 143, 216, 0.35);
-  color: #fff;
-}
-
-/* Кто попросил меньше движения в системе — получает тему без анимаций */
-@media (prefers-reduced-motion: reduce) {
-  [data-theme='aurora'] *,
-  [data-theme='aurora'] *::before,
-  [data-theme='aurora'] *::after,
-  [data-theme='aurora'] body::before,
-  [data-theme='aurora'] body::after {
-    animation: none !important;
-    transition: none !important;
-  }
+  background: rgba(63, 143, 120, 0.22);
+  color: var(--ink);
 }

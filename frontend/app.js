@@ -15,7 +15,7 @@ import {
   isWebChannel,
   setDevTgId,
 } from './telegram.js';
-import { THEMES, getTheme, initTheme, toggleTheme } from './theme.js';
+import { THEMES, getTheme, initTheme, toggleTheme } from './theme.js?v=20261205-light';
 import { LEGAL_DOCS, REQUISITES } from './legal.js';
 import { renderLandingPresentation } from './landing.js?v=20261122-v17-fontready';
 
