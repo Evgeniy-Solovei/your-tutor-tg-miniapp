@@ -52,15 +52,21 @@ async def _sample_tasks(queryset, count: int) -> list[Task]:
     """Выбирает небольшой случайный срез без дорогого PostgreSQL ORDER BY random()."""
     if count <= 0:
         return []
-    # Берём чуть больше id одним запросом — без полного COUNT(*) по огромным темам.
-    ids = [i async for i in queryset.order_by('id').values_list('id', flat=True)[: max(count * 8, 40)]]
-    if not ids:
+    from django.db.models import Max, Min
+
+    bounds = await queryset.order_by().aaggregate(lo=Min('id'), hi=Max('id'))
+    lo, hi = bounds.get('lo'), bounds.get('hi')
+    if lo is None:
         return []
-    if len(ids) <= count:
-        pick = ids
-    else:
-        start = random.randint(0, len(ids) - count)
-        pick = ids[start : start + count]
+    window = max(count * 4, 40)
+    pivot = random.randint(lo, hi)
+    ids = [i async for i in queryset.filter(id__gte=pivot).order_by('id').values_list('id', flat=True)[:window]]
+    if len(ids) < window:
+        ids += [
+            i async for i in queryset.filter(id__lt=pivot).order_by('id').values_list('id', flat=True)[: window - len(ids)]
+        ]
+    ids = list(dict.fromkeys(ids))
+    pick = ids if len(ids) <= count else random.sample(ids, count)
     by_id = {t.id: t async for t in Task.objects.filter(id__in=pick)}
     return [by_id[i] for i in pick if i in by_id]
 
@@ -792,13 +798,18 @@ async def create_exam_simulator_session(
         except ExamVariant.DoesNotExist:
             pass
     elif year:
-        variants_in_year = [v async for v in ExamVariant.objects.filter(year=year, is_active=True)]
+        variants_in_year = [
+            v async for v in ExamVariant.objects.filter(
+                year=year, is_active=True, variant_tasks__isnull=False
+            ).distinct()
+        ]
         if variants_in_year:
             variant = random.choice(variants_in_year)
             async for vt in VariantTask.objects.filter(variant=variant).select_related('task').order_by('order'):
                 tasks.append(vt.task)
 
-    if len(tasks) < 40:
+    # Реальный билет не добиваем чужими заданиями: ученик решает ровно то, что в бланке.
+    if len(tasks) < 40 and not tasks:
         topic_ids = await _get_track_topic_ids(student)
         existing_ids = {t.id for t in tasks}
 

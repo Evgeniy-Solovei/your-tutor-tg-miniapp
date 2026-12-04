@@ -5,3 +5,6 @@ class KnowledgeConfig(AppConfig):
     default_auto_field = 'django.db.models.BigAutoField'
     name = 'knowledge'
     verbose_name = 'База знаний'
+
+    def ready(self):
+        from knowledge import signals  # noqa: F401

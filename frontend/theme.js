@@ -20,10 +20,18 @@ export const THEMES = {
   calm: {
     id: 'calm',
     label: '🌿 Дзен',
-    nextTheme: 'vibe',
-    nextLabel: '⚡ Вайб',
+    nextTheme: 'aurora',
+    nextLabel: '🌈 Аврора',
     sub: 'чистый фокус',
     toast: 'Тема: Минимал Дзен 🌿',
+  },
+  aurora: {
+    id: 'aurora',
+    label: '🌈 Аврора',
+    nextTheme: 'vibe',
+    nextLabel: '⚡ Вайб',
+    sub: 'учиться — это красиво',
+    toast: 'Тема: Аврора 🌈',
   },
 };
 
@@ -46,6 +54,7 @@ function safeSet(key, val) {
 function normalize(theme) {
   if (theme === 'ultra') return 'ultra';
   if (theme === 'calm') return 'calm';
+  if (theme === 'aurora') return 'aurora';
   return 'vibe';
 }
 

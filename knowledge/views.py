@@ -1,6 +1,6 @@
 from adrf.views import APIView
 from django.conf import settings
-from django.db.models import Count, Q
+from django.db.models import Count, Exists, OuterRef, Q, Sum
 from rest_framework.response import Response
 import random
 
@@ -15,7 +15,7 @@ class ExamVariantCatalogView(APIView):
     async def get(self, request):
         from django.core.cache import cache
 
-        cache_key = 'exam_variant_catalog_v1'
+        cache_key = 'exam_variant_catalog_v2'
         try:
             cached = await cache.aget(cache_key)
         except Exception:
@@ -30,6 +30,8 @@ class ExamVariantCatalogView(APIView):
             .annotate(task_count=Count('variant_tasks'))
             .order_by('-year', 'number', 'id')
         ):
+            if not variant.task_count:
+                continue
             years.setdefault(variant.year, []).append({
                 'id': variant.id,
                 'year': variant.year,
@@ -185,10 +187,10 @@ class CatalogView(APIView):
             .annotate(task_count=Count('id'))
         }
         extra_by_grade = {
-            row['topic__grade_level']: row['cnt']
-            async for row in TopicExtraTask.objects.filter(
-                is_active=True, topic__is_active=True, topic__grade_level__range=(1, 11)
-            ).values('topic__grade_level').annotate(cnt=Count('id'))
+            row['grade_level']: int(row['cnt'] or 0)
+            async for row in Topic.objects.filter(
+                is_active=True, grade_level__range=(1, 11)
+            ).values('grade_level').annotate(cnt=Sum('extra_task_count'))
         }
         res = []
         for subject in subjects:
@@ -535,10 +537,16 @@ class TopicExtraTasksView(APIView):
             })
 
         # Не тащим все 1000 карточек в один ответ — сессия из порции.
-        extra_tasks_qs = (
-            TopicExtraTask.objects.filter(topic=topic, is_active=True)
-            .order_by('order', 'id')[:SESSION_TASK_LIMIT]
-        )
+        extra_tasks_qs = TopicExtraTask.objects.filter(topic=topic, is_active=True)
+        if student:
+            from learning.models import TaskAttempt
+
+            extra_tasks_qs = extra_tasks_qs.exclude(
+                Exists(TaskAttempt.objects.filter(
+                    student_id=student.pk, extra_task_id=OuterRef('pk'), is_correct=True,
+                ))
+            )
+        extra_tasks_qs = extra_tasks_qs.order_by('order', 'id')[:SESSION_TASK_LIMIT]
         tasks = []
         async for item in extra_tasks_qs:
             opts = list(item.options or [])
@@ -600,9 +608,7 @@ class GradeExtraTasksSummaryView(APIView):
                 student = await Student.objects.filter(tg_id=int(tg_id_param)).afirst()
 
         topics_qs = (
-            Topic.objects.filter(is_active=True, grade_level=grade)
-            .filter(Q(extra_task_count__gt=0) | Q(extra_tasks__is_active=True))
-            .distinct()
+            Topic.objects.filter(is_active=True, grade_level=grade, extra_task_count__gt=0)
             .select_related('section')
             .order_by('section__order', 'order', 'id')
         )
