@@ -2409,7 +2409,7 @@ function renderExamLibrary() {
     return `<div class="exam-paper-grid">${variants.map((v) => `
       <button type="button" class="exam-paper" data-action="start-exam" data-variant="${v.id}" data-year="${group.year}">
         <span class="exam-paper-name">${esc(v.title)}</span>
-        <span class="exam-paper-meta">${v.task_count || 0} заданий</span>
+        <span class="exam-paper-meta">${(v.task_count || 0) < 40 ? `неполный бланк, ${v.task_count || 0} из 40` : `${v.task_count || 0} заданий`}</span>
       </button>
     `).join('')}</div>`;
   });
