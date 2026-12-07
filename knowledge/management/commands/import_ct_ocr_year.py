@@ -563,7 +563,16 @@ class Command(BaseCommand):
                     else:
                         stem_q, opts = q
                     source = f'{prefix} / вариант {vnum} / {code}'
-                    if Task.objects.filter(source=source).exists():
+                    existing = Task.objects.filter(source=source).first()
+                    if existing:
+                        if not VariantTask.objects.filter(variant=variant, task=existing).exists():
+                            order += 1
+                            VariantTask.objects.create(
+                                variant=variant,
+                                task=existing,
+                                order=1000 + order,
+                            )
+                            total += 1
                         continue
 
                     need_mc = bool(re.fullmatch(r'(?:\d(?:,\d)*)', answer.replace(' ', '')))
