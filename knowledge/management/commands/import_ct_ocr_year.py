@@ -645,12 +645,10 @@ class Command(BaseCommand):
                     return (0 if m.group(1) == 'А' else 1, int(m.group(2)))
 
                 linked.sort(key=_ticket_key)
+                for i, link in enumerate(linked):
+                    VariantTask.objects.filter(pk=link.pk).update(order=32767 - i)
                 for n, link in enumerate(linked, start=1):
-                    link.order = 1000 + n
-                    link.save(update_fields=['order'])
-                for n, link in enumerate(linked, start=1):
-                    link.order = n
-                    link.save(update_fields=['order'])
+                    VariantTask.objects.filter(pk=link.pk).update(order=n)
                 miss = sorted(
                     set(vkeys) - set(parsed),
                     key=lambda c: (0 if c.startswith('А') else 1, int(re.sub(r'\D', '', c) or 0)),
