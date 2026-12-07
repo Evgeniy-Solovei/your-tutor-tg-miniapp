@@ -637,9 +637,11 @@ class Command(BaseCommand):
 
                 linked.sort(key=_ticket_key)
                 for n, link in enumerate(linked, start=1):
-                    if link.order != n:
-                        link.order = n
-                        link.save(update_fields=['order'])
+                    link.order = 1000 + n
+                    link.save(update_fields=['order'])
+                for n, link in enumerate(linked, start=1):
+                    link.order = n
+                    link.save(update_fields=['order'])
                 miss = sorted(
                     set(vkeys) - set(parsed),
                     key=lambda c: (0 if c.startswith('А') else 1, int(re.sub(r'\D', '', c) or 0)),
