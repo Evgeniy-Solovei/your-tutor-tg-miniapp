@@ -15,7 +15,7 @@ class ExamVariantCatalogView(APIView):
     async def get(self, request):
         from django.core.cache import cache
 
-        cache_key = 'exam_variant_catalog_v2'
+        cache_key = 'exam_variant_catalog_v3'
         try:
             cached = await cache.aget(cache_key)
         except Exception:
@@ -241,7 +241,7 @@ async def _curriculum_base_payload(grade: int) -> dict:
     """Структура класса без прогресса ученика — кэшируется (счётчики почти статичны)."""
     from django.core.cache import cache
 
-    cache_key = f'curriculum_base_v10_g{grade}'
+    cache_key = f'curriculum_base_v11_g{grade}'
     try:
         cached = await cache.aget(cache_key)
         if cached:

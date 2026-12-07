@@ -382,7 +382,11 @@ def _parse_tasks_from_block(block: str) -> dict[str, tuple[str, list[str]]]:
     block = re.sub(r'(?i)\bA(\d+)\.', r'А\1.', block)
     block = re.sub(r'(?i)\bB(\d+)\.', r'В\1.', block)
     block = re.sub(r'Ал\.', 'А1.', block)
-    block = re.sub(r'Ал\.', 'А1.', block)
+    block = re.sub(r'Аб6\.', 'А6.', block)
+    block = re.sub(r'А6б\.', 'А6.', block)
+    block = re.sub(r'Аб\.', 'А6.', block)
+    block = re.sub(r'АЭ\.', 'А9.', block)
+    block = re.sub(r'В(\d{1,2}),', r'В\1.', block)
     # типичный мусор маркеров в ЦЭ/ЦТ сканах
     block = re.sub(r"(?m)^[''`‚,]?\s*ВА\.\s*", 'В4. ', block)
     block = re.sub(r"(?m)^[''`‚,]?\s*А\$\.\s*", 'А3. ', block)
@@ -423,7 +427,7 @@ def _parse_tasks_from_block(block: str) -> dict[str, tuple[str, list[str]]]:
 
     block = re.sub(r'([АAВB])\s*([0-9ЗзОоБб]{1,2})\.', _fix_marker_digits, block)
     out: dict[str, tuple[str, list[str]]] = {}
-    matches = list(re.finditer(r'(?:^|[\n\r])[^\nАAВB]{0,6}([АAВB])\s*(\d+)\.\s*', block))
+    matches = list(re.finditer(r'(?:^|[\n\r])[^\nАAВB]{0,16}([АAВB])\s*(\d+)\.\s*', block))
     for i, m in enumerate(matches):
         letter = m.group(1).upper().replace('A', 'А').replace('B', 'В')
         num = int(m.group(2))
@@ -614,12 +618,28 @@ class Command(BaseCommand):
                         common_mistakes='',
                     )
                     order += 1
-                    VariantTask.objects.update_or_create(
+                    VariantTask.objects.create(
                         variant=variant,
-                        order=order,
-                        defaults={'task': task},
+                        task=task,
+                        order=1000 + order,
                     )
                     total += 1
+                # Новые задания не должны затирать уже стоящие номера в билете.
+                linked = list(
+                    VariantTask.objects.filter(variant=variant).select_related('task')
+                )
+
+                def _ticket_key(link):
+                    m = re.search(r'·\s*([АВ])(\d+)\s*\]', link.task.question or '')
+                    if not m:
+                        return (9, link.order)
+                    return (0 if m.group(1) == 'А' else 1, int(m.group(2)))
+
+                linked.sort(key=_ticket_key)
+                for n, link in enumerate(linked, start=1):
+                    if link.order != n:
+                        link.order = n
+                        link.save(update_fields=['order'])
                 miss = sorted(
                     set(vkeys) - set(parsed),
                     key=lambda c: (0 if c.startswith('А') else 1, int(re.sub(r'\D', '', c) or 0)),

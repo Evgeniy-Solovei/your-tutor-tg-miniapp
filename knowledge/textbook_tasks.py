@@ -15,6 +15,7 @@ SCHOOL_CURATED_INCLUDE_Q = (
         Q(source__startswith='Учебник')
         & ~Q(source__contains='полный текст')
     )
+    | Q(source__startswith='Учебник «Русский язык»')
     | Q(source__startswith='Школьная программа')
     | Q(source__startswith='Учебник РБ')
     | Q(source__startswith='Азбука')
