@@ -371,9 +371,20 @@ class ExamStartView(APIView):
             except (ValueError, TypeError):
                 year = None
 
+        if not variant_id and not year:
+            return Response(
+                {'detail': 'Открой список вариантов и выбери бланк.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         session = await create_exam_simulator_session(
             student, variant_id=variant_id, year=year
         )
+        if not session.tasks_total:
+            return Response(
+                {'detail': 'В этом бланке нет заданий.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         session_tasks = [
             st async for st in SessionTask.objects.filter(session=session)

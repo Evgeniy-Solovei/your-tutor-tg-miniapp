@@ -126,6 +126,14 @@ class Command(BaseCommand):
                     if correct not in opts:
                         opts = [correct] + [o for o in opts if o != correct][:3]
                         random.shuffle(opts)
+                    q = (item.get('question') or '').lower()
+                    if grade >= 5 and any(
+                        s in q for s in (
+                            'сколько слогов', 'падает ударение', 'перенести слово',
+                            'ча — ща', 'ча-ща', 'правило 2 класса',
+                        )
+                    ):
+                        continue
                     rows.append(TopicExtraTask(
                         topic=topic,
                         question=item['question'],

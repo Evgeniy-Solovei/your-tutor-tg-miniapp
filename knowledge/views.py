@@ -200,9 +200,7 @@ class CatalogView(APIView):
                     (subject.id, g),
                     {'task_count': 0, 'topic_count': 0},
                 )
-                task_count = count_row['task_count']
-                if g <= 10:
-                    task_count = textbook_counts.get((subject.id, g), 0) or task_count
+                task_count = textbook_counts.get((subject.id, g), 0)
                 topic_count = count_row['topic_count']
                 extras = extra_by_grade.get(g, 0)
                 available = task_count > 0 or extras > 0
@@ -241,7 +239,7 @@ async def _curriculum_base_payload(grade: int) -> dict:
     """Структура класса без прогресса ученика — кэшируется (счётчики почти статичны)."""
     from django.core.cache import cache
 
-    cache_key = f'curriculum_base_v11_g{grade}'
+    cache_key = f'curriculum_base_v12_g{grade}'
     try:
         cached = await cache.aget(cache_key)
         if cached:
@@ -266,9 +264,9 @@ async def _curriculum_base_payload(grade: int) -> dict:
     topic_ids = [t.id for t in topics]
     task_counts: dict[int, int] = {}
     if topic_ids:
-        task_qs = Task.objects.filter(is_active=True, topic_id__in=topic_ids)
-        if grade <= 10:
-            task_qs = filter_school_textbook_tasks(task_qs)
+        task_qs = filter_school_textbook_tasks(
+            Task.objects.filter(is_active=True, topic_id__in=topic_ids)
+        )
         async for row in task_qs.order_by().values('topic_id').annotate(cnt=Count('id')):
             task_counts[row['topic_id']] = row['cnt']
 
@@ -431,6 +429,12 @@ class GradeCurriculumView(APIView):
             student_obj, _ = await aget_student_by_tg(request, int(tg_id_param))
             student = student_obj
 
+        if student and student.grade and int(student.grade) != int(grade):
+            return Response(
+                {'detail': f'Открыт только твой класс ({student.grade}).'},
+                status=403,
+            )
+
         base = await _curriculum_base_payload(grade)
         topic_ids = base.get('topic_ids') or []
 
@@ -507,7 +511,7 @@ class TopicExtraTasksView(APIView):
         total_completed_all = 0
         is_pro = False
         if student:
-            is_pro = bool(student.is_pro)
+            is_pro = bool(student.has_active_pro)
             total_completed_all = await _count_unique_extra_attempts(
                 student.pk, limit=FREE_LIMIT + 1
             )
@@ -538,6 +542,18 @@ class TopicExtraTasksView(APIView):
 
         # Не тащим все 1000 карточек в один ответ — сессия из порции.
         extra_tasks_qs = TopicExtraTask.objects.filter(topic=topic, is_active=True)
+        if topic.grade_level and int(topic.grade_level) >= 5:
+            from django.db.models import Q
+            extra_tasks_qs = extra_tasks_qs.exclude(
+                Q(question__icontains='сколько слогов')
+                | Q(question__icontains='падает ударение')
+                | Q(question__icontains='перенести слово')
+                | Q(question__icontains='правило 2 класса')
+                | Q(question__icontains='тренажёр 2 класса')
+                | Q(question__icontains='ча — ща')
+                | Q(question__icontains='ча-ща')
+                | Q(question__icontains='ь и ъ обозначают')
+            )
         if student:
             from learning.models import TaskAttempt
 
@@ -619,7 +635,7 @@ class GradeExtraTasksSummaryView(APIView):
         is_pro = False
         FREE_LIMIT = 25
         if student:
-            is_pro = bool(student.is_pro)
+            is_pro = bool(student.has_active_pro)
             from learning.models import TaskAttempt, TopicMastery
             total_completed_all = await _count_unique_extra_attempts(
                 student.pk, limit=FREE_LIMIT + 1
@@ -665,6 +681,7 @@ class GradeExtraTasksSummaryView(APIView):
             'total_topics': len(topics_data),
             'total_extra_tasks': total_tasks,
             'total_solved': total_solved,
+            'solved_tasks': total_solved,
             'total_completed_all': total_completed_all,
             'free_limit': FREE_LIMIT,
             'is_pro': is_pro,
@@ -732,7 +749,7 @@ class TopicExtraTaskSubmitView(APIView):
             return Response({'detail': 'Задание не найдено'}, status=404)
 
         FREE_LIMIT = 25
-        is_pro = bool(student.is_pro)
+        is_pro = bool(student.has_active_pro)
         if not is_pro:
             # Не гоняем полный DISTINCT COUNT по всей истории — хватает первых 26 id.
             total_completed = await _count_unique_extra_attempts(student.pk, limit=FREE_LIMIT + 1)

@@ -375,7 +375,7 @@ def _dispatch(topic_name: str, tb_qs):
         return _text_style(tb_qs)
 
     if 'фонетик' in t or 'звук' in t or 'орфоэп' in t or 'ударен' in t or 'произносительн' in t:
-        return _phonetics(tb_qs)
+        return _norms_culture(tb_qs)
     if 'лексик' in t or 'фразеолог' in t or 'омоним' in t or 'синоним' in t or 'антоним' in t:
         return _lexis(tb_qs)
     if 'морфем' in t or 'словообраз' in t or 'состав слова' in t:

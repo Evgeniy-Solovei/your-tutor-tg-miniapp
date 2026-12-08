@@ -441,10 +441,8 @@ class TrainSessionModesTests(TestCase):
             content_type='application/json',
             HTTP_TELEGRAM_DEV_USER=str(self.student.tg_id),
         )
-        self.assertEqual(res.status_code, 200)
-        data = res.json()
-        self.assertIn('session_id', data)
-        self.assertTrue(len(data['tasks']) > 0)
+        self.assertEqual(res.status_code, 400)
+        self.assertIn('бланк', res.json()['detail'])
 
     def test_duplicate_session_task_submission_rejected(self):
         # Стартуем сессию

@@ -362,7 +362,6 @@ async def start_train(message: types.Message, state: FSMContext):
     if not can:
         await message.answer(reason)
         return
-    await student.update_activity_streak()
     session = await create_train_session(student, count=20)
     await message.answer('Тренировка на 20 заданий. Можно решать подряд — без «слабой темы».')
     await _start_session_flow(message, state, session)
@@ -377,7 +376,6 @@ async def start_daily_session(message: types.Message, state: FSMContext):
     if not can:
         await message.answer(reason)
         return
-    await student.update_activity_streak()
     session = await get_or_create_daily_session(student)
     session_task = await get_next_session_task(session)
     if not session_task:
@@ -399,7 +397,6 @@ async def start_mistakes(message: types.Message, state: FSMContext):
     if not can:
         await message.answer(reason)
         return
-    await student.update_activity_streak()
     session = await create_mistakes_session(student, count=15)
     await message.answer('Разбираем темы, где были ошибки.')
     await _start_session_flow(message, state, session)
@@ -447,7 +444,6 @@ async def start_exam_sim_callback(callback: types.CallbackQuery, state: FSMConte
         await callback.answer()
         return
 
-    await student.update_activity_streak()
     session = await create_exam_simulator_session(student)
     await callback.message.answer(
         '🎟 Запущен экзаменационный вариант (40 заданий: Часть А + Часть Б).\n'

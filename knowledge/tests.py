@@ -23,9 +23,9 @@ class CatalogApiTests(TestCase):
         )
         topic = Topic.objects.create(section=section, name='Гласные', grade_level=5)
         Task.objects.bulk_create([
-            Task(topic=topic, question='Задание 1'),
-            Task(topic=topic, question='Задание 2'),
-            Task(topic=topic, question='Неактивное', is_active=False),
+            Task(topic=topic, question='Задание 1', source='Учебник 5 класса, упр. 1'),
+            Task(topic=topic, question='Задание 2', source='Школьная программа 5 класса, упр. 2'),
+            Task(topic=topic, question='Неактивное', source='Учебник 5 класса, упр. 3', is_active=False),
         ])
 
         response = self.client.get('/api/tutor/knowledge/catalog/')

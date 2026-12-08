@@ -9,7 +9,13 @@ async def aget_app_settings() -> AppSettings:
 
 async def student_can_practice(student) -> tuple[bool, str]:
     """Проверяет, может ли ученик решать задания сейчас."""
+    from django.utils import timezone
+
     settings = await aget_app_settings()
+    today = timezone.localdate()
+    if student.last_activity_date != today and student.daily_tasks_completed:
+        student.daily_tasks_completed = 0
+        await student.asave(update_fields=['daily_tasks_completed', 'updated_at'])
 
     if student.has_active_pro:
         return True, ''

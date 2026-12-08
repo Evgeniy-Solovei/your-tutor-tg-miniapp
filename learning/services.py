@@ -807,45 +807,17 @@ async def create_exam_simulator_session(
             variant = random.choice(variants_in_year)
             async for vt in VariantTask.objects.filter(variant=variant).select_related('task').order_by('order'):
                 tasks.append(vt.task)
-
-    # Реальный билет не добиваем чужими заданиями: ученик решает ровно то, что в бланке.
-    if len(tasks) < 40 and not tasks:
-        topic_ids = await _get_track_topic_ids(student)
-        existing_ids = {t.id for t in tasks}
-
-        part_a_qs = Task.objects.filter(
-            is_active=True,
-            answer_format__in=[
-                Task.AnswerFormat.SINGLE_CHOICE,
-                Task.AnswerFormat.MULTIPLE_CHOICE,
-            ],
-        ).exclude(id__in=existing_ids)
-        if year:
-            part_a_qs = part_a_qs.filter(Q(source__icontains=str(year)) | Q(variant_links__variant__year=year))
-        elif topic_ids:
-            part_a_qs = part_a_qs.filter(topic_id__in=topic_ids)
-        part_a = await _sample_tasks(part_a_qs.distinct(), 30 - len(tasks))
-        tasks.extend(part_a)
-
-        existing_ids = {t.id for t in tasks}
-        part_b_qs = Task.objects.filter(
-            is_active=True,
-            answer_format__in=[Task.AnswerFormat.TEXT, Task.AnswerFormat.NUMBER],
-        ).exclude(id__in=existing_ids)
-        if year:
-            part_b_qs = part_b_qs.filter(Q(source__icontains=str(year)) | Q(variant_links__variant__year=year))
-        elif topic_ids:
-            part_b_qs = part_b_qs.filter(topic_id__in=topic_ids)
-        part_b = await _sample_tasks(part_b_qs.distinct(), 40 - len(tasks))
-        tasks.extend(part_b)
-
-        if len(tasks) < 40:
-            existing_ids = {t.id for t in tasks}
-            extra = await _sample_tasks(
-                Task.objects.filter(is_active=True).exclude(id__in=existing_ids),
-                40 - len(tasks),
-            )
-            tasks.extend(extra)
+    else:
+        # Кнопка в боте без номера бланка: случайный настоящий вариант, не смесь из всей базы.
+        pool = [
+            v async for v in ExamVariant.objects.filter(
+                is_active=True, variant_tasks__isnull=False
+            ).distinct()
+        ]
+        if pool:
+            variant = random.choice(pool)
+            async for vt in VariantTask.objects.filter(variant=variant).select_related('task').order_by('order'):
+                tasks.append(vt.task)
 
     session = await DailySession.objects.acreate(
         student=student,
@@ -932,6 +904,7 @@ async def submit_exam_simulator(
     if attempts:
         await TaskAttempt.objects.abulk_create(attempts)
         await SessionTask.objects.filter(session=session).aupdate(is_answered=True)
+        await student.update_activity_streak()
 
     test_score = await primary_to_test_score(primary_score, exam_track_id=student.exam_track_id)
 

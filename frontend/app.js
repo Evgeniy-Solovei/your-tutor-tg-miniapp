@@ -1591,7 +1591,7 @@ function renderHome() {
                       <h3>🎓 Симулятор ЦТ / ЦЭ (РИКЗ)</h3>
                       <p>40 вопросов, таймер 180 минут, перевод первичных баллов в 100-балльную тестовую шкалу РИКЗ.</p>
                     </div>
-                    <button type="button" class="btn block primary" data-action="start-exam">⏱ Запустить симулятор</button>
+                    <button type="button" class="btn block primary" data-route="exams">Открыть бланки ЦТ и ЦЭ</button>
                   </div>
                   <div class="action-card">
                     <div>
@@ -1737,8 +1737,8 @@ async function openExtraTopic(topicId) {
     state.extraTaskText = '';
     state.extraTaskFeedback = null;
   } catch (err) {
-    if (err.status === 403 || err.message?.includes('лимит') || err.message?.includes('подписк')) {
-      toast('Дневной лимит 25 заданий выполнен! Оформи PRO для безлимита');
+    if (err.status === 403) {
+      toast(err.message || 'Дневной лимит заданий выполнен');
       await openPanel('tariffs');
     } else {
       toast(err.message || 'Не удалось загрузить задания');
