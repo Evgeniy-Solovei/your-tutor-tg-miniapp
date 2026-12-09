@@ -488,7 +488,10 @@ async def topic_chosen(callback: types.CallbackQuery, state: FSMContext):
 
     topic_id = int(callback.data.split(':')[1])
     topic = await Topic.objects.aget(id=topic_id)
-    session = await create_topic_practice_session(student, topic, count=5)
+    from core.models import AppSettings
+
+    portion = (await AppSettings.aget_settings()).daily_session_tasks_count or 15
+    session = await create_topic_practice_session(student, topic, count=portion)
     session_task = await get_next_session_task(session)
     await state.clear()
     if not session_task:

@@ -31,6 +31,10 @@ class Command(BaseCommand):
             tg_id__lt=9_000_000_000,
         )
 
+        from core.models import AppSettings
+
+        settings = await AppSettings.aget_settings()
+        portion = settings.daily_session_tasks_count or 15
         items = []
         skipped_count = 0
 
@@ -51,9 +55,9 @@ class Command(BaseCommand):
 
             text = (
                 f'👋 Привет, {name}!\n\n'
-                f'🎯 Твои **5 заданий дня** уже сформированы.\n'
-                f'{streak_text}\n\n'
-                f'Займёт всего 5 минут — подтяни слабые темы!'
+                f'На сегодня собрана короткая порция: **{portion} заданий**.\n'
+                f'Это разминка, не лимит. Учебник, бланки ЦТ и тренировка на 20 заданий открыты.\n'
+                f'{streak_text}'
             )
 
             items.append({

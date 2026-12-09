@@ -5,7 +5,7 @@ from django.core.management import call_command
 
 @shared_task
 def send_daily_reminders_task():
-    """Фоновая задача Celery: отправка 5 заданий дня ученикам."""
+    """Фоновая задача Celery: напоминание о короткой порции на сегодня."""
     call_command('send_daily_reminders')
     return 'Daily reminders sent successfully'
 

@@ -3387,7 +3387,7 @@ function renderProfileAndFamily() {
   const notifCard = `
     <section class="card" style="margin-bottom:12px">
       <h2>🔔 Уведомления в Telegram</h2>
-      <p class="muted">Ежедневный вызов «5 заданий дня» и напоминания об ударном режиме в бот.</p>
+      <p class="muted">Напоминание о короткой порции на сегодня и об ударном режиме. Остальные задания от этого не закрываются.</p>
       <div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px">
         <span>Напоминания в бот:</span>
         <button type="button" class="btn ${notifActive ? 'success' : 'secondary'} sm" data-action="toggle-notifications">

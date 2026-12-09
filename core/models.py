@@ -25,8 +25,9 @@ class AppSettings(models.Model):
         verbose_name='ИИ-разбор ошибок в Pro-режиме',
     )
     daily_session_tasks_count = models.PositiveSmallIntegerField(
-        default=5,
+        default=15,
         verbose_name='Заданий в ежедневной сессии',
+        help_text='Короткая порция «на сегодня». Не лимит: учебник, бланки и тренировка остаются.',
     )
     weak_topic_task_ratio = models.FloatField(
         default=0.6,
